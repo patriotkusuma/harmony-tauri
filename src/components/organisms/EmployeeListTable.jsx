@@ -6,6 +6,7 @@ const ROLE_META = {
     admin: { color: "primary", label: "Admin" },
     owner: { color: "danger", label: "Owner" },
     pegawai: { color: "info", label: "Pegawai" },
+    kurir: { color: "warning", label: "Kurir" },
 };
 
 const STATUS_META = {

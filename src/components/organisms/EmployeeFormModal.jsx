@@ -76,6 +76,7 @@ const EmployeeFormModal = ({
                                             className="form-control-alternative border shadow-none font-weight-bold text-dark"
                                         >
                                             <option value="pegawai">Pegawai</option>
+                                            <option value="kurir">Kurir</option>
                                             <option value="admin">Admin</option>
                                             <option value="owner">Owner</option>
                                         </Input>

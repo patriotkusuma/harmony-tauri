@@ -287,6 +287,12 @@ const PurchaseFormModal = ({
                                                 <option key={a.id} value={a.id}>{a.account_name}</option>
                                             ))}
                                         </Input>
+                                        {references.assetAccounts.some(a => a.id === form.id_account_cash && (a.account_name || '').toLowerCase().includes('kas tunai')) && (
+                                            <small className="text-warning font-weight-bold d-block mt-1">
+                                                <i className="fas fa-info-circle me-1" />
+                                                Dibayar tunai: bila ada shift kasir aktif, pengeluaran ini otomatis masuk sebagai kas keluar laci.
+                                            </small>
+                                        )}
                                     </FormGroup>
                                 </Col>
                                 <Col md="6">

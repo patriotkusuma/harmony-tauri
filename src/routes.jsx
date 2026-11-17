@@ -52,6 +52,7 @@ const CompetitorLaundry = lazy(() => import("views/pages/CompetitorLaundry"));
 const ActivityLogs = lazy(() => import("views/pages/ActivityLogs"));
 const BillingManagement = lazy(() => import("views/pages/BillingManagement"));
 const CashierAudit = lazy(() => import("views/pages/CashierAudit"));
+const KurirCashier = lazy(() => import("views/pages/KurirCashier"));
 
 /**
  * sidebarGroup — menentukan di section mana menu ini muncul di SidebarNew:
@@ -102,6 +103,15 @@ var routes = [
     icon: "fas fa-cash-register text-warning",
     component: CashierAudit,
     layout: "/admin",
+    sidebarGroup: "operasional",
+  },
+  {
+    path: "/kurir",
+    name: "Uang Kurir & Setoran",
+    icon: "fas fa-motorcycle text-orange",
+    component: KurirCashier,
+    layout: "/admin",
+    role: ["admin", "owner", "pegawai"],
     sidebarGroup: "operasional",
   },
   {

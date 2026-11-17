@@ -42,3 +42,6 @@ Thumbs.db
 
 # Hasil build lokal - jangan di-commit
 build-dev/
+
+# graphify knowledge graph (jangan di-commit)
+graphify-out/

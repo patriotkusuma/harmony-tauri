@@ -6,7 +6,7 @@ const path = require('path');
 const HOST = process.env.SSH_HOST || 'harmonylaundry.my.id';
 const PORT = process.env.SSH_PORT || '36786';
 const USER = process.env.SSH_USER || 'patriot';
-const PASS = process.env.SSH_PASS || '05Juli!!'; // Fallback to provided credential
+const PASS = process.env.SSH_PASS || ''; // Gunakan SSH key atau set env SSH_PASS sebelum deploy
 const REMOTE_DIR = process.env.REMOTE_DIR || '/home/patriot/kasir/kasir.harmonylaundry.my.id';
 const PUBLIC_URL = process.env.PUBLIC_URL_CHECK || 'https://kasir.harmonylaundry.my.id';
 

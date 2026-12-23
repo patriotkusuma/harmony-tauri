@@ -1,10 +1,11 @@
+import os
 import paramiko
 
-host = 'harmonylaundry.my.id'
-port = 36786
-username = 'patriot'
-password = '05Juli!!'
-remote_dir = '/home/patriot/kasir/kasir.harmonylaundry.my.id'
+host = os.environ.get('SSH_HOST', 'harmonylaundry.my.id')
+port = int(os.environ.get('SSH_PORT', '36786'))
+username = os.environ.get('SSH_USER', 'patriot')
+password = os.environ.get('SSH_PASS') or None
+remote_dir = os.environ.get('REMOTE_DIR', '/home/patriot/kasir/kasir.harmonylaundry.my.id')
 
 ssh = paramiko.SSHClient()
 ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())

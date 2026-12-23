@@ -42,19 +42,29 @@ export const useOrderStream = () => {
                     if (data.type === 'ORDER_CREATED' || data.type === 'ORDER_UPDATED') {
                         queryClient.invalidateQueries({ queryKey: ['pesanan'] });
 
-                        // Show notification toast
-                        const message = data.type === 'ORDER_CREATED' 
-                            ? `Pesanan Baru: ${data.order_id}` 
+                        // Tampilkan notifikasi ringkas tanpa menumpuk toast di atas tombol aksi
+                        const message = data.type === 'ORDER_CREATED'
+                            ? `Pesanan Baru: ${data.order_id}`
                             : `Pembaruan Pesanan: ${data.order_id} (${data.status})`;
-                        
-                        toast.info(message, {
-                            position: "top-right",
-                            autoClose: 5000,
-                            hideProgressBar: false,
-                            closeOnClick: true,
-                            pauseOnHover: true,
-                            draggable: true,
-                        });
+                        const toastId = data.type === 'ORDER_CREATED'
+                            ? `sse-new-${data.order_id}`
+                            : 'sse-order-updated';
+
+                        if (toast.isActive(toastId)) {
+                            toast.update(toastId, {
+                                render: message,
+                                autoClose: 2200,
+                            });
+                        } else {
+                            toast.info(message, {
+                                toastId,
+                                autoClose: 2200,
+                                hideProgressBar: false,
+                                closeOnClick: true,
+                                pauseOnHover: true,
+                                draggable: false,
+                            });
+                        }
                     }
                 } catch (err) {
                     console.error('[SSE] Failed to parse SSE data:', err);

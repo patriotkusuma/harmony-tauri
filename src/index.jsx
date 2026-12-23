@@ -63,7 +63,15 @@ root.render(
         <Router>
           <FloatingRFIDStatus />
           <GlobalDateTimePicker />
-          <ToastContainer closeButton={true} />
+          <ToastContainer
+            position="bottom-center"
+            autoClose={2500}
+            limit={2}
+            newestOnTop
+            closeOnClick
+            pauseOnFocusLoss={false}
+            closeButton={true}
+          />
           <Routes>
             <Route path="/admin/*" element={<Admin />} />
             <Route path="/auth/*" element={<AuthLayout />} />

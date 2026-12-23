@@ -4,6 +4,7 @@ import {
 } from 'reactstrap';
 import dayjs from 'dayjs';
 import Swal from 'sweetalert2';
+import { toast } from 'react-toastify';
 import Header from 'components/Headers/Header';
 import { useKurirStore } from 'store/kurirStore';
 
@@ -41,58 +42,65 @@ const KurirCashier = () => {
     if (accept) {
       const c = await Swal.fire({
         title: 'Terima setoran?',
-        html: `Uang <b>${rupiah(row.amount)}</b> dari <b>${row.kurir_name}</b> akan masuk laci kasir shift aktif.`,
+        html: `Uang <b>${rupiah(row.amount)}</b> dari <b>${row.kurir_name || `#${row.id_kurir}`}</b> akan masuk laci kasir shift aktif.`,
         icon: 'question',
         showCancelButton: true,
+        confirmButtonColor: '#2dce89',
         confirmButtonText: 'Ya, terima',
         cancelButtonText: 'Batal',
       });
       if (!c.isConfirmed) return;
     } else {
       const c = await Swal.fire({
-        title: 'Tolak setoran',
+        title: 'Tolak setoran?',
         input: 'text',
         inputLabel: 'Alasan penolakan',
         inputPlaceholder: 'mis. jumlah uang tidak sesuai',
+        icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'Tolak',
+        confirmButtonColor: '#f5365c',
+        confirmButtonText: 'Ya, tolak',
         cancelButtonText: 'Batal',
         inputValidator: (v) => (!v ? 'Alasan wajib diisi' : undefined),
       });
       if (!c.isConfirmed) return;
       keterangan = c.value;
     }
-    await verifySetoran(row.id, accept, keterangan);
+    try {
+      await verifySetoran(row.id, accept, keterangan);
+    } catch (err) {
+      toast.error(err?.response?.data?.error ?? 'Terjadi kesalahan');
+    }
   };
 
   return (
     <>
       <Header />
       <Container className="mt--6 pb-5" fluid>
-        <Row>
-          <Col xl="4" md="6" className="mb-4">
-            <Card className="shadow border-0">
-              <CardBody>
+        <Row className="g-3 mb-4">
+          <Col xl="4" md="6">
+            <Card className="shadow border-0 h-100">
+              <CardBody className="d-flex flex-column justify-content-between">
                 <div className="text-xs font-weight-bold text-uppercase text-muted mb-1">Uang di tangan kurir</div>
-                <div className="h1 font-weight-bold text-warning mb-0">{rupiah(totalDibawa)}</div>
+                <div className="h1 font-weight-bold text-warning mb-1">{rupiah(totalDibawa)}</div>
                 <small className="text-muted">COD belum disetor ke kasir</small>
               </CardBody>
             </Card>
           </Col>
-          <Col xl="4" md="6" className="mb-4">
-            <Card className="shadow border-0">
-              <CardBody>
+          <Col xl="4" md="6">
+            <Card className="shadow border-0 h-100">
+              <CardBody className="d-flex flex-column justify-content-between">
                 <div className="text-xs font-weight-bold text-uppercase text-muted mb-1">Setoran menunggu verifikasi</div>
-                <div className="h1 font-weight-bold text-info mb-0">{rupiah(totalPending)}</div>
+                <div className="h1 font-weight-bold text-info mb-1">{rupiah(totalPending)}</div>
                 <small className="text-muted">Belum masuk laci kasir</small>
               </CardBody>
             </Card>
           </Col>
-          <Col xl="4" md="12" className="mb-4">
-            <Card className="shadow border-0">
-              <CardBody>
+          <Col xl="4" md="12">
+            <Card className="shadow border-0 h-100">
+              <CardBody className="d-flex flex-column justify-content-between">
                 <div className="text-xs font-weight-bold text-uppercase text-muted mb-1">Jumlah kurir aktif</div>
-                <div className="h1 font-weight-bold text-primary mb-0">{saldo.length}</div>
+                <div className="h1 font-weight-bold text-primary mb-1">{saldo.length}</div>
                 <small className="text-muted">Punya catatan COD / setoran</small>
               </CardBody>
             </Card>
@@ -101,17 +109,24 @@ const KurirCashier = () => {
 
         {/* Saldo per kurir */}
         <Card className="shadow border-0 mb-4">
-          <CardHeader className="bg-white border-0 d-flex justify-content-between align-items-center">
+          <CardHeader className="bg-white border-0 d-flex justify-content-between align-items-center py-3">
             <h3 className="mb-0 text-dark font-weight-bold">Saldo per Kurir</h3>
             <Button size="sm" color="light" onClick={fetchSaldo} disabled={loadingSaldo}>
-              <i className="fas fa-sync-alt me-1" /> Muat ulang
+              <i className={`fas fa-sync-alt me-1 ${loadingSaldo ? 'fa-spin' : ''}`} /> Muat ulang
             </Button>
           </CardHeader>
           <CardBody className="pt-0">
             {loadingSaldo ? (
-              <div className="text-center py-4"><Spinner color="primary" /></div>
+              <div className="text-center py-5">
+                <Spinner color="primary" className="mb-2" />
+                <p className="text-muted text-sm mb-0">Memuat saldo kurir...</p>
+              </div>
             ) : saldo.length === 0 ? (
-              <p className="text-muted text-center py-4 mb-0">Belum ada kurir dengan catatan COD.</p>
+              <div className="text-center py-5">
+                <i className="fas fa-wallet fa-2x text-muted opacity-50 mb-2" />
+                <h5 className="text-muted font-weight-bold mb-1">Belum Ada Saldo Kurir</h5>
+                <p className="text-muted text-sm mb-0">Belum ada kurir dengan catatan COD saat ini.</p>
+              </div>
             ) : (
               <div className="table-responsive">
                 <Table className="align-items-center table-flush" responsive>
@@ -141,7 +156,7 @@ const KurirCashier = () => {
 
         {/* Setoran */}
         <Card className="shadow border-0 mb-4">
-          <CardHeader className="bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <CardHeader className="bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
             <h3 className="mb-0 text-dark font-weight-bold">Setoran Kurir</h3>
             <div className="d-flex gap-2">
               <Input
@@ -163,9 +178,16 @@ const KurirCashier = () => {
           </CardHeader>
           <CardBody className="pt-0">
             {loadingSetoran ? (
-              <div className="text-center py-4"><Spinner color="primary" /></div>
+              <div className="text-center py-5">
+                <Spinner color="primary" className="mb-2" />
+                <p className="text-muted text-sm mb-0">Memuat daftar setoran...</p>
+              </div>
             ) : setoran.items.length === 0 ? (
-              <p className="text-muted text-center py-4 mb-0">Tidak ada setoran.</p>
+              <div className="text-center py-5">
+                <i className="fas fa-hand-holding-usd fa-2x text-muted opacity-50 mb-2" />
+                <h5 className="text-muted font-weight-bold mb-1">Tidak Ada Setoran</h5>
+                <p className="text-muted text-sm mb-0">Belum ada setoran kurir untuk filter status ini.</p>
+              </div>
             ) : (
               <div className="table-responsive">
                 <Table className="align-items-center table-flush" responsive>
@@ -192,11 +214,10 @@ const KurirCashier = () => {
                         </td>
                         <td className="text-end">
                           {s.status === 'Pending' ? (
-                            <>
+                            <div className="d-inline-flex gap-2 justify-content-end">
                               <Button
                                 size="sm"
                                 color="success"
-                                className="me-1"
                                 disabled={submitting}
                                 onClick={() => handleVerify(s, true)}
                               >
@@ -210,7 +231,7 @@ const KurirCashier = () => {
                               >
                                 Tolak
                               </Button>
-                            </>
+                            </div>
                           ) : (
                             <span className="text-muted text-sm">-</span>
                           )}
@@ -226,7 +247,7 @@ const KurirCashier = () => {
 
         {/* COD */}
         <Card className="shadow border-0">
-          <CardHeader className="bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <CardHeader className="bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
             <h3 className="mb-0 text-dark font-weight-bold">Uang COD Dibawa Kurir</h3>
             <Input
               type="select"
@@ -245,9 +266,16 @@ const KurirCashier = () => {
           </CardHeader>
           <CardBody className="pt-0">
             {loadingCod ? (
-              <div className="text-center py-4"><Spinner color="primary" /></div>
+              <div className="text-center py-5">
+                <Spinner color="primary" className="mb-2" />
+                <p className="text-muted text-sm mb-0">Memuat daftar COD...</p>
+              </div>
             ) : cod.items.length === 0 ? (
-              <p className="text-muted text-center py-4 mb-0">Belum ada COD tercatat.</p>
+              <div className="text-center py-5">
+                <i className="fas fa-motorcycle fa-2x text-muted opacity-50 mb-2" />
+                <h5 className="text-muted font-weight-bold mb-1">Belum Ada COD Tercatat</h5>
+                <p className="text-muted text-sm mb-0">Catatan uang COD yang dibawa kurir akan muncul di sini.</p>
+              </div>
             ) : (
               <div className="table-responsive">
                 <Table className="align-items-center table-flush" responsive>

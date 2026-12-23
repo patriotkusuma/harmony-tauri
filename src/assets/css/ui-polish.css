@@ -1,0 +1,140 @@
+@charset "UTF-8";
+
+/* =========================================================
+   UI Polish: Shared EmptyState & Skeleton Loader Styles
+   ========================================================= */
+
+@keyframes ui-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* ── EmptyState (.ui-empty) ────────────────────────────── */
+.ui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2.75rem 1.5rem;
+  border-radius: 0.75rem;
+  color: #525f7f;
+}
+
+.ui-empty--compact {
+  padding: 1.5rem 1rem;
+}
+
+.ui-empty--bordered {
+  border: 1px dashed #dee2e6;
+  background-color: #f8f9fe;
+}
+
+.ui-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background-color: rgba(94, 114, 228, 0.1);
+  color: #5e72e4;
+  font-size: 1.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.ui-empty--compact .ui-empty__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.1rem;
+  margin-bottom: 0.65rem;
+}
+
+.ui-empty__title {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #32325d;
+}
+
+.ui-empty--compact .ui-empty__title {
+  font-size: 0.925rem;
+}
+
+.ui-empty__description {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #8898aa;
+}
+
+.ui-empty__action {
+  margin-top: 1rem;
+}
+
+/* ── Skeleton (.ui-skeleton) ───────────────────────────── */
+.ui-skeleton {
+  display: block;
+  width: 100%;
+  height: 0.875rem;
+  border-radius: 0.375rem;
+  background: linear-gradient(90deg, #edf2f7 25%, #e2e8f0 50%, #edf2f7 75%);
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.4s ease-in-out infinite;
+}
+
+.ui-skeleton--header {
+  height: 0.75rem;
+  opacity: 0.75;
+}
+
+.ui-skeleton--circle {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+}
+
+.ui-skeleton-table__row td {
+  vertical-align: middle;
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+  }
+}
+
+/* ── Dark Mode Overrides ───────────────────────────────── */
+body.dark-mode .ui-empty {
+  color: #cbd5e1;
+}
+
+body.dark-mode .ui-empty--bordered {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+body.dark-mode .ui-empty__icon {
+  background-color: rgba(94, 114, 228, 0.18);
+  color: #8ea1ff;
+}
+
+body.dark-mode .ui-empty__title {
+  color: #f1f5f9;
+}
+
+body.dark-mode .ui-empty__description {
+  color: #94a3b8;
+}
+
+body.dark-mode .ui-skeleton {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}

@@ -4,6 +4,8 @@ import {
     InputGroup, InputGroupText, Button, Nav, NavItem, NavLink,
     TabContent, TabPane
 } from "reactstrap";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 // Custom Hooks
 import { useBilling } from "hooks/useBilling";
@@ -45,13 +47,29 @@ const BillingManagement = () => {
     };
 
     const handleJoin = async () => {
-        await joinBills(selectedIds);
-        setSelectedIds([]);
+        if (selectedIds.length < 2) return;
+        const result = await Swal.fire({
+            title: "Gabungkan Nota?",
+            html: `<b>${selectedIds.length} nota</b> terpilih akan digabungkan menjadi satu grup penagihan.`,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonColor: "#5e72e4",
+            confirmButtonText: "Ya, Gabung",
+            cancelButtonText: "Batal",
+        });
+        if (!result.isConfirmed) return;
+
+        try {
+            await joinBills(selectedIds);
+            setSelectedIds([]);
+        } catch (err) {
+            toast.error(err?.response?.data?.error ?? "Terjadi kesalahan");
+        }
     };
 
     // Calculate Dynamic Stats (based on main list)
     const totalOutstanding = useMemo(() => 
-        mainBills.reduce((sum, b) => b.status !== 'PAID' ? sum + b.total_amount : sum, 0), 
+        (mainBills || []).reduce((sum, b) => b.status !== 'PAID' ? sum + (Number(b.total_amount) || 0) : sum, 0), 
     [mainBills]);
 
     const unpaidCount = useMemo(() => (mainBills || []).filter(b => b.status === 'UNPAID').length, [mainBills]);
@@ -138,9 +156,9 @@ const BillingManagement = () => {
                         <TabContent activeTab={activeTab}>
                             <TabPane tabId="1">
                                 <Card className="shadow-premium border-0 glass-panel-light overflow-hidden rounded-bottom-xl rounded-top-right-xl">
-                                    <CardHeader className="bg-transparent border-bottom-0 py-4">
+                                    <CardHeader className="bg-transparent border-bottom-0 px-4 py-3">
                                         <Row className="align-items-center g-3">
-                                            <Col lg="5">
+                                            <Col lg="5" md="6">
                                                 <InputGroup className="input-group-alternative rounded-pill shadow-sm border bg-white">
                                                     <InputGroupText className="bg-transparent border-0 px-4">
                                                         <i className="fas fa-search text-muted"/>
@@ -153,9 +171,9 @@ const BillingManagement = () => {
                                                     />
                                                 </InputGroup>
                                             </Col>
-                                            <Col lg="3">
+                                            <Col lg="4" md="4">
                                                 <div className="d-flex align-items-center">
-                                                    <label className="mb-0 mr-3 text-muted font-weight-bold small text-uppercase">Status:</label>
+                                                    <label className="mb-0 me-3 text-muted font-weight-bold small text-uppercase text-nowrap">Status:</label>
                                                     <Input 
                                                         type="select" 
                                                         className="rounded-pill shadow-sm border font-weight-bold"
@@ -169,11 +187,13 @@ const BillingManagement = () => {
                                                     </Input>
                                                 </div>
                                             </Col>
-                                            <Col className="text-end">
+                                            <Col lg="3" md="2" className="text-end">
                                                 <Button 
                                                     color="secondary" outline 
                                                     className="rounded-circle btn-icon-only shadow-sm border-0 bg-white" 
                                                     onClick={mainRefresh}
+                                                    disabled={mainLoading}
+                                                    title="Segarkan data tagihan"
                                                 >
                                                     <i className={`fas fa-sync-alt ${mainLoading ? 'fa-spin' : ''} text-primary`} />
                                                 </Button>
@@ -182,7 +202,7 @@ const BillingManagement = () => {
                                     </CardHeader>
 
                                     <BillingListTable 
-                                        bills={mainBills.filter(b => b.status !== 'MERGED')}
+                                        bills={(mainBills || []).filter(b => b.status !== 'MERGED')}
                                         loading={mainLoading}
                                         selectedIds={selectedIds}
                                         toggleSelect={toggleSelect}
@@ -197,9 +217,9 @@ const BillingManagement = () => {
 
                             <TabPane tabId="2">
                                 <Card className="shadow-premium border-0 glass-panel-light overflow-hidden rounded-bottom-xl rounded-top-right-xl">
-                                    <CardHeader className="bg-transparent border-bottom-0 py-4">
+                                    <CardHeader className="bg-transparent border-bottom-0 px-4 py-3">
                                         <Row className="align-items-center g-3">
-                                            <Col lg="5">
+                                            <Col lg="5" md="8">
                                                 <InputGroup className="input-group-alternative rounded-pill shadow-sm border bg-white">
                                                     <InputGroupText className="bg-transparent border-0 px-4">
                                                         <i className="fas fa-search text-muted"/>
@@ -212,11 +232,13 @@ const BillingManagement = () => {
                                                     />
                                                 </InputGroup>
                                             </Col>
-                                            <Col className="text-end">
+                                            <Col lg="7" md="4" className="text-end">
                                                 <Button 
                                                     color="secondary" outline 
                                                     className="rounded-circle btn-icon-only shadow-sm border-0 bg-white" 
                                                     onClick={mergedRefresh}
+                                                    disabled={mergedLoading}
+                                                    title="Segarkan data tagihan digabung"
                                                 >
                                                     <i className={`fas fa-sync-alt ${mergedLoading ? 'fa-spin' : ''} text-primary`} />
                                                 </Button>
@@ -225,7 +247,7 @@ const BillingManagement = () => {
                                     </CardHeader>
 
                                     <BillingListTable 
-                                        bills={mergedBills}
+                                        bills={mergedBills || []}
                                         loading={mergedLoading}
                                         selectedIds={[]}
                                         toggleSelect={() => {}}
@@ -287,6 +309,10 @@ const BillingManagement = () => {
                     100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
                 }
                 .bg-gradient-info { background: linear-gradient(87deg, #11cdef 0, #1171ef 100%) !important; }
+                body.dark-mode .glass-panel-light {
+                    background: rgba(30, 41, 59, 0.95) !important;
+                    border-color: rgba(255, 255, 255, 0.08) !important;
+                }
             `}</style>
         </>
     );

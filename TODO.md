@@ -1,10 +1,10 @@
 # Harmony Tauri - TODO List
 
-Berikut adalah daftar fitur atau modul yang saat ini belum selesai dikerjakan (berdasarkan konfigurasi sistem):
+Berikut adalah daftar fitur atau modul yang dikerjakan / telah diselesaikan pada aplikasi desktop:
 
-## Fitur Belum Selesai (Incomplete Features)
-- [ ] **Pengaturan Notifikasi (Notification Settings)**
-  - Status: Komponen belum diimplementasikan (`component: null` pada routing).
-  - Deskripsi: Fitur untuk mengatur preferensi notifikasi sistem (email, WhatsApp, in-app).
+## Fitur Selesai (Completed Features)
+- [x] **Pengaturan Notifikasi (Notification Settings)**
+  - Status: Sudah diimplementasikan di `src/views/pages/NotificationSetting.jsx` dan di-route secara inline di `src/layouts/Admin.jsx` (`/notification-setting` dengan prop `selectedOutlet`). Catatan: `src/routes.jsx` tetap menggunakan `component: null` sebagai metadata sidebar karena rendering ditangani inline oleh `Admin.jsx`.
+  - Deskripsi: Fitur untuk mengatur preferensi notifikasi sistem (umum, pengingat, template pesan, dan pengumuman global).
 
 *(Daftar ini akan terus diperbarui seiring dengan berjalannya proses pengembangan proyek).*

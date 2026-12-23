@@ -181,13 +181,15 @@ const Pembayaran = () => {
                 .kasir-page {
                     max-width: 1640px;
                     margin: 0 auto;
+                    padding: 0 4px;
                 }
                 .kasir-head {
                     display: flex;
+                    flex-wrap: wrap;
                     align-items: center;
                     justify-content: space-between;
-                    gap: 16px;
-                    padding: 8px 12px;
+                    gap: 12px 16px;
+                    padding: 12px 16px;
                     background: #ffffff;
                     border: 1px solid #e9ecef;
                     border-radius: 16px;
@@ -238,9 +240,14 @@ const Pembayaran = () => {
                     cursor: pointer;
                     transition: all 0.15s ease;
                 }
-                .kasir-head__action:hover {
+                .kasir-head__action:hover:not(:disabled) {
                     background: #e9ecef;
                     transform: translateY(-1px);
+                }
+                .kasir-head__action:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                    transform: none;
                 }
                 .kasir-head__key {
                     display: inline-block;

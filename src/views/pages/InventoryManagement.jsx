@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Container, Card, CardBody, Nav, NavItem, NavLink, TabContent, TabPane, Row, Col } from 'reactstrap';
 import classnames from 'classnames';
+import Swal from 'sweetalert2';
 import Header from 'components/Headers/Header';
 import { useInventory } from 'hooks/useInventory';
 import { useInventoryAudit } from 'hooks/useInventoryAudit';
@@ -83,8 +84,22 @@ const InventoryManagement = () => {
     };
 
     const onDeleteItem = async (item) => {
-        if (item && window.confirm(`Apakah Anda yakin ingin menghapus "${item.nama}"? Data akan terhapus permanen.`)) {
-            await deleteInventory(item.uuid);
+        if (!item) return;
+        const result = await Swal.fire({
+            title: 'Hapus Item Inventaris?',
+            html: `Apakah Anda yakin ingin menghapus <b>"${item.nama}"</b>? Data akan terhapus permanen.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#f5365c',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal',
+        });
+        if (result.isConfirmed) {
+            try {
+                await deleteInventory(item.uuid);
+            } catch (err) {
+                console.error(err?.response?.data?.error ?? 'Terjadi kesalahan');
+            }
         }
     };
 
@@ -106,10 +121,27 @@ const InventoryManagement = () => {
             <div style={{ minHeight: '100vh' }}>
                 <Header />
                 <Container className="mt--6 pb-5" fluid>
-                    <div className="text-center py-5 bg-white rounded-xl shadow-premium">
-                        <div className="spinner-border text-primary mb-3" />
-                        <h4 className="text-muted">Memuat Modul Inventaris...</h4>
-                    </div>
+                    <Row className="g-3 mb-4">
+                        {[1, 2, 3].map((i) => (
+                            <Col md="4" key={i}>
+                                <Card className="shadow-premium border-0 rounded-xl">
+                                    <CardBody className="p-4">
+                                        <div className="placeholder-glow">
+                                            <span className="placeholder col-5 rounded mb-2 d-block" style={{ height: '14px' }} />
+                                            <span className="placeholder col-8 rounded d-block" style={{ height: '28px' }} />
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        ))}
+                    </Row>
+                    <Card className="shadow-premium border-0 rounded-xl overflow-hidden">
+                        <CardBody className="p-4 text-center">
+                            <div className="spinner-border text-primary mb-3" role="status" />
+                            <h4 className="text-muted font-weight-bold mb-1">Memuat Modul Inventaris...</h4>
+                            <p className="text-muted text-sm mb-0">Menyiapkan data stok, satuan, dan riwayat opname.</p>
+                        </CardBody>
+                    </Card>
                 </Container>
             </div>
         );
@@ -120,7 +152,7 @@ const InventoryManagement = () => {
             <Header />
             <Container className="mt--6 pb-5" fluid>
                 <div className="nav-wrapper mb-3" style={{ position: 'relative', zIndex: 10 }}>
-                    <Nav className="nav-pills-custom justify-content-center justify-content-md-start" pills>
+                    <Nav className="nav-pills-custom justify-content-center justify-content-md-start gap-2" pills>
                         <NavItem>
                             <NavLink
                                 className={classnames('rounded-pill px-4 font-weight-bold shadow-sm', { 
@@ -134,7 +166,7 @@ const InventoryManagement = () => {
                                 <i className="fas fa-boxes me-2" /> Stok Inventaris
                             </NavLink>
                         </NavItem>
-                        <NavItem className="ms-md-2">
+                        <NavItem>
                             <NavLink
                                 className={classnames('rounded-pill px-4 font-weight-bold shadow-sm', { 
                                     active: activeTab === 'satuan',
@@ -147,7 +179,7 @@ const InventoryManagement = () => {
                                 <i className="fas fa-ruler me-2" /> Satuan Unit
                             </NavLink>
                         </NavItem>
-                        <NavItem className="ms-md-2 mt-2 mt-md-0">
+                        <NavItem>
                             <NavLink
                                 className={classnames('rounded-pill px-4 font-weight-bold shadow-sm', { 
                                     active: activeTab === 'audit',
@@ -167,7 +199,7 @@ const InventoryManagement = () => {
                     <TabPane tabId="inventory">
                         <InventoryStats data={inventory} />
                         <Card className="shadow-premium border-0 rounded-xl overflow-hidden mb-4">
-                            <CardBody className="p-4 p-md-5">
+                            <CardBody className="p-3 p-md-4">
                                 <InventoryHeader 
                                     filters={filters}
                                     onSearch={handleSearch}
@@ -201,7 +233,7 @@ const InventoryManagement = () => {
 
                     <TabPane tabId="satuan">
                         <Card className="shadow-premium border-0 rounded-xl overflow-hidden mb-4">
-                            <CardBody className="p-4 p-md-5">
+                            <CardBody className="p-3 p-md-4">
                                 <SatuanManagement />
                             </CardBody>
                         </Card>
@@ -209,7 +241,7 @@ const InventoryManagement = () => {
 
                     <TabPane tabId="audit">
                         <Card className="shadow-premium border-0 rounded-xl overflow-hidden mb-4">
-                            <CardBody className="p-4 p-md-5">
+                            <CardBody className="p-3 p-md-4">
                                 <StockOpnameTab 
                                     audits={audits}
                                     isLoading={isLoadingAudits}

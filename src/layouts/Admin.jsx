@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState, Suspense, lazy } from "react";
 import { useLocation, Route, Routes, Navigate, useNavigate } from "react-router-dom";
 import HarmonyLogo from "assets/img/brand/harmony-blue.png";
+import HarmonySmallLogo from "assets/img/icons/common/logoku.svg";
 // reactstrap components
 import { Container } from "reactstrap";
 // core components
@@ -262,7 +263,8 @@ const Admin = (props) => {
         logo={{
           innerLink: "/admin/dashboard",
           imgSrc: HarmonyLogo,
-          imgAlt: "...",
+          imgCollapsedSrc: HarmonySmallLogo,
+          imgAlt: "Harmony Laundry",
         }}
         token={authenticated}
         user={auth}

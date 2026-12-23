@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useMQTTRFID } from '../hooks/useMQTTRFID';
 import { isTauriRuntime } from '../services/runtime';
 
 const FloatingRFIDStatus = () => {
+  const { pathname } = useLocation();
   const { connected, connecting, error, mode, devices, isDisabled } = useMQTTRFID({ enabled: false });
   const [expanded, setExpanded] = useState(false);
 
   // Tidak tampilkan widget sama sekali di browser biasa (bukan Tauri/Electron)
   if (!isTauriRuntime() || isDisabled) return null;
+
+  // Di halaman kasir /pesanan, geser ke kiri bawah agar tidak menutupi tombol Simpan Pesanan F8
+  const isOrderPage = pathname === '/pesanan' || pathname.startsWith('/pesanan/');
 
   // If there's an error and not connected
   const isError = error && !connected;
@@ -34,12 +39,12 @@ const FloatingRFIDStatus = () => {
     <div
       style={{
         position: 'fixed',
-        bottom: 24,
-        right: 24,
+        bottom: isOrderPage ? 16 : 24,
+        ...(isOrderPage ? { left: 16 } : { right: 24 }),
         zIndex: 9999,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'flex-end',
+        alignItems: isOrderPage ? 'flex-start' : 'flex-end',
         gap: 12
       }}
     >

@@ -1,132 +1,37 @@
-import React, { memo, useCallback } from "react";
-import { 
-  UncontrolledDropdown, 
-  DropdownToggle, 
-  DropdownMenu, 
-  DropdownItem 
+import React, { memo, useCallback, useEffect, useRef } from "react";
+import {
+  UncontrolledDropdown,
+  DropdownToggle,
+  DropdownMenu,
+  DropdownItem,
 } from "reactstrap";
 import { useNavigate } from "react-router-dom";
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
+import Swal from "sweetalert2";
 import { toast } from "react-toastify";
-import { CustomTable } from "components/Table/CustomTable";
 import CustomerAvatar from "components/atoms/CustomerAvatar";
+import TableSkeleton from "components/molecules/TableSkeleton";
+import EmptyState from "components/molecules/EmptyState";
 import RupiahFormater from "utils/RupiahFormater";
 import { useOrder } from "hooks/useOrder";
+import { useOrderStore } from "store/orderStore";
 import "assets/css/order-status.css";
 
-const headRow = [
-  "No",
-  "Pesanan",
-  "Customer",
-  "Total",
-  "Status",
-  "Action"
-];
-
-// ── Helper Status Baris & Ikon ──
-const getStatusClass = (status) => {
-  if (status === "batal") return "order-row-batal";
-  if (status === "diambil") return "order-row-diambil";
-  if (status === "cuci") return "order-row-cuci";
-  if (status === "setrika") return "order-row-setrika";
-  if (status === "selesai") return "order-row-selesai";
-  return "";
+const STATUS_META = {
+  cuci:    { label: "Dicuci",  cls: "riwayat-badge--cuci",    icon: "fas fa-soap",         rowCls: "order-row-cuci" },
+  setrika: { label: "Setrika", cls: "riwayat-badge--setrika", icon: "fas fa-tshirt",       rowCls: "order-row-setrika" },
+  selesai: { label: "Selesai", cls: "riwayat-badge--selesai", icon: "fas fa-check-double", rowCls: "order-row-selesai" },
+  diambil: { label: "Diambil", cls: "riwayat-badge--diambil", icon: "fas fa-box-open",     rowCls: "order-row-diambil" },
+  batal:   { label: "Batal",   cls: "riwayat-badge--batal",   icon: "fas fa-ban",          rowCls: "order-row-batal" },
 };
 
-const checkStatus = (param, updateStatus) => {
-  const dates = (
-    <div className="mb-2" style={{ color: "inherit" }}>
-      <div className="d-flex align-items-center text-xs opacity-8 mb-1">
-        <i className="far fa-calendar-alt me-1 text-muted"></i>
-        <span>In: {dayjs(param.tanggal_pesan).format("DD MMM, HH:mm")}</span>
-      </div>
-      <div className="d-flex align-items-center text-xs font-weight-bold">
-        <i className="far fa-check-circle me-1 text-primary"></i>
-        <span>Out: {dayjs(param.tanggal_selesai).format("DD MMM, HH:mm")}</span>
-      </div>
-    </div>
-  );
-
-  switch (param.status) {
-    case "diambil":
-      return (
-        <div className="text-center">
-          {dates}
-          <span className="hl-badge hl-badge-neutral">
-            <span>Diambil</span>
-            <i className="fas fa-check-circle"></i>
-          </span>
-        </div>
-      );
-    case "batal":
-      return (
-        <div className="text-center">
-          {dates}
-          <span className="hl-badge hl-badge-danger">
-            <span>Batal</span>
-            <i className="fas fa-times-circle"></i>
-          </span>
-        </div>
-      );
-    case "selesai":
-      return (
-        <div className="text-center">
-          {dates}
-          <span className="hl-badge hl-badge-success mb-2">
-            <span>Selesai</span>
-            <i className="fas fa-check-double"></i>
-          </span>
-          <div>
-            <button
-              type="button"
-              className="btn btn-sm btn-link text-primary p-0 text-xs font-weight-bold"
-              onClick={(e) => {
-                e.stopPropagation();
-                updateStatus(param.kode_pesan, "diambil");
-              }}
-            >
-              Set Diambil →
-            </button>
-          </div>
-        </div>
-      );
-    default:
-      return (
-        <div className="text-center">
-          {dates}
-          <span className="hl-badge hl-badge-info mb-2">
-            <span>{param.status}</span>
-          </span>
-          <div className="d-flex justify-content-center gap-2">
-            {param.status === "cuci" && (
-              <button
-                type="button"
-                className="btn btn-sm btn-link text-success p-0 text-xs font-weight-bold"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  updateStatus(param.kode_pesan, "selesai");
-                }}
-              >
-                Selesai
-              </button>
-            )}
-            {param.status !== "diambil" && (
-              <button
-                type="button"
-                className="btn btn-sm btn-link text-primary p-0 text-xs font-weight-bold"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  updateStatus(param.kode_pesan, "diambil");
-                }}
-              >
-                Diambil
-              </button>
-            )}
-          </div>
-        </div>
-      );
-  }
-};
+const getStatusMeta = (status) =>
+  STATUS_META[status] || {
+    label: status || "-",
+    cls: "riwayat-badge--cuci",
+    icon: "fas fa-info-circle",
+    rowCls: "",
+  };
 
 const buildInvoiceMessage = (p) => {
   const hour = new Date().getHours();
@@ -137,16 +42,18 @@ const buildInvoiceMessage = (p) => {
 
   const customerName = p.customer?.nama || "";
   const paymentStatus = p.status_pembayaran === "Lunas" ? "Lunas" : "Belum Lunas";
-  const total = new Intl.NumberFormat('id-ID').format(p.total_harga || 0);
-  
+  const total = new Intl.NumberFormat("id-ID").format(p.total_harga || 0);
+
   let items = "";
   if (Array.isArray(p.detail_pesanans)) {
-      items = p.detail_pesanans.map((d, i) => {
-          const nama = d.jenis_cuci?.nama || "Layanan";
-          const qty = d.qty || 0;
-          const estimasi = dayjs(p.tanggal_selesai).locale("id").format("HH:mm, dddd DD MMMM YYYY");
-          return `${i+1}. *${nama}*\n   • Qty: ${qty}\n   • Estimasi: *${estimasi}*`;
-      }).join("\n");
+    items = p.detail_pesanans
+      .map((d, i) => {
+        const nama = d.jenis_cuci?.nama || "Layanan";
+        const qty = d.qty || 0;
+        const estimasi = dayjs(p.tanggal_selesai).format("HH:mm, DD MMMM YYYY");
+        return `${i + 1}. *${nama}*\n   • Qty: ${qty}\n   • Estimasi: *${estimasi}*`;
+      })
+      .join("\n");
   }
 
   return `Selamat ${greeting} kak *${customerName}* 👋\n\nPesanan laundry Anda telah kami terima. Berikut detailnya:\n\n📄 *Kode Pesanan:* ${p.kode_pesan}\n💳 *Pembayaran:* ${paymentStatus}\n💲 *Total:* Rp *${total}*\n\n🧺 *Detail Cucian:*\n${items}\n\n-------------------------\n🔗 Informasi Selengkapnya:\nhttps://harmonylaundrys.com/${p.kode_pesan}\n\n🙏 Terima kasih telah menggunakan layanan kami 🙏\n*Harmony Laundry*`;
@@ -161,9 +68,29 @@ const buildSelesaiMessage = (p) => {
 
   const customerName = p.customer?.nama || "";
   const paymentStatus = p.status_pembayaran === "Lunas" ? "Lunas" : "Belum Lunas";
-  const total = new Intl.NumberFormat('id-ID').format(p.total_harga || 0);
+  const total = new Intl.NumberFormat("id-ID").format(p.total_harga || 0);
 
-  return `Halo selamat ${greeting} kak *${customerName}* 👋\n\nPesanan laundry Anda *${p.kode_pesan}* sudah *SELESAI* dan siap ${p.antar === 1 ? 'diantar' : 'diambil'}!\n\nStatus Pembayaran: *${paymentStatus}*\nTotal: *Rp ${total}*\n\nTerima kasih telah mempercayakan pakaian Anda di *Harmony Laundry*!`;
+  return `Halo selamat ${greeting} kak *${customerName}* 👋\n\nPesanan laundry Anda *${p.kode_pesan}* sudah *SELESAI* dan siap ${p.antar === 1 ? "diantar" : "diambil"}!\n\nStatus Pembayaran: *${paymentStatus}*\nTotal: *Rp ${total}*\n\nTerima kasih telah mempercayakan pakaian Anda di *Harmony Laundry*!`;
+};
+
+export const confirmStatusChange = async (pesan, nextStatus, updateStatus) => {
+  const targetLabel = nextStatus === "selesai" ? "Selesai (Siap Diambil)" : "Sudah Diambil";
+  const customerName = pesan.customer?.nama || "pelanggan ini";
+  const result = await Swal.fire({
+    title: `Ubah status ke "${targetLabel}"?`,
+    text: `Pesanan ${pesan.kode_pesan} atas nama ${customerName}.`,
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonText: nextStatus === "selesai" ? "Ya, Tandai Selesai" : "Ya, Tandai Diambil",
+    cancelButtonText: "Batal",
+    confirmButtonColor: nextStatus === "selesai" ? "#047857" : "#1d4ed8",
+    cancelButtonColor: "#475569",
+    reverseButtons: true,
+  });
+
+  if (result.isConfirmed) {
+    updateStatus(pesan.kode_pesan, nextStatus);
+  }
 };
 
 const OrderRow = memo(({
@@ -171,6 +98,8 @@ const OrderRow = memo(({
   index,
   currentPage,
   perPage,
+  isActive,
+  onSelectIndex,
   toggleDetailModal,
   updateStatus,
   printName,
@@ -178,250 +107,308 @@ const OrderRow = memo(({
   printStrukCustomer,
   sendInvoice,
   sendNotification,
+  isSendingInvoice = false,
+  isSendingNotif = false,
   toggleInvoicePreviewModal,
   onCopyInvoice,
   onCopySelesai,
   onOpenChat,
 }) => {
+  const rowRef = useRef(null);
   const rowNumber = (currentPage - 1) * perPage + index + 1;
+  const meta = getStatusMeta(pesan.status);
+  const details = Array.isArray(pesan?.detail_pesanans) ? pesan.detail_pesanans : [];
+  const isClosed = ["diambil", "batal"].includes(pesan.status);
+  const isPaid = pesan.status_pembayaran === "Lunas";
+
+  useEffect(() => {
+    if (isActive && rowRef.current) {
+      rowRef.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [isActive]);
+
+  const waState =
+    pesan.notify_pesan === 1
+      ? { label: "WA Terkirim", cls: "riwayat-badge--wa-ok", icon: "fas fa-check" }
+      : pesan.notify_pesan_error === 1
+        ? { label: "WA Gagal", cls: "riwayat-badge--wa-err", icon: "fas fa-exclamation-triangle" }
+        : { label: "WA Belum", cls: "riwayat-badge--wa-pending", icon: "fas fa-clock" };
 
   return (
     <tr
-      key={pesan.id}
-      className={`align-middle cursor-pointer ${getStatusClass(pesan.status)}`}
-      onClick={() => toggleDetailModal(pesan)}
+      ref={rowRef}
+      data-rw-index={index}
+      className={`align-middle ${meta.rowCls}${isActive ? " is-kb-active" : ""}`}
+      onClick={() => {
+        onSelectIndex?.(index);
+        toggleDetailModal(pesan);
+      }}
+      style={{ cursor: "pointer" }}
     >
-      <td className="text-center font-weight-bold text-muted" style={{ width: "40px" }}>
-        {rowNumber}
-      </td>
+      <td className="text-center rw-td-num">{rowNumber}</td>
 
-      <td className="position-relative" style={{ minWidth: "170px" }}>
-        {pesan.status === "batal" && <div className="status-stamp status-stamp-batal">BATAL</div>}
-        {pesan.status === "diambil" && <div className="status-stamp status-stamp-diambil">DIAMBIL</div>}
-        
-        <div className="d-flex flex-column h-100">
-          <div className="d-flex align-items-center gap-2 mb-1">
-            <span
-              role="button"
-              title="Klik untuk salin kode pesanan"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigator.clipboard.writeText(pesan.kode_pesan);
-                toast.success("Kode disalin: " + pesan.kode_pesan, { autoClose: 1500 });
-              }}
-              className="font-weight-bold text-primary font-monospace"
-              style={{ fontSize: "0.85rem" }}
-            >
-              {pesan.kode_pesan}
-              <i className="fas fa-copy ms-1 opacity-6" style={{ fontSize: "0.75rem" }} />
-            </span>
-          </div>
-
-          {Array.isArray(pesan?.detail_pesanans) &&
-            pesan.detail_pesanans.map((detail, idx) => (
-              <div key={idx} className="text-xs text-muted font-weight-500">
-                • {detail.jenis_cuci.nama}
-              </div>
-            ))}
-
-          {/* Quick WA Action Buttons */}
-          <div className="d-flex flex-wrap gap-1 mt-2" onClick={(e) => e.stopPropagation()}>
-            {pesan.notify_pesan === 0 && !["diambil", "batal"].includes(pesan.status) && (
-              <button
-                type="button"
-                onClick={() => sendInvoice(pesan.kode_pesan)}
-                className="btn btn-sm btn-outline-warning py-0 px-2 text-xs rounded-pill"
-                title="Kirim Invoice WA otomatis"
-              >
-                <i className="fas fa-paper-plane me-1" />
-                Inv
-              </button>
-            )}
-
-            {pesan.notify_selesai === 0 && !["diambil", "batal"].includes(pesan.status) && (
-              <button
-                type="button"
-                onClick={() => sendNotification(pesan.kode_pesan)}
-                className="btn btn-sm btn-outline-primary py-0 px-2 text-xs rounded-pill"
-                title="Kirim Notif Selesai WA"
-              >
-                <i className="fas fa-bell me-1" />
-                Notif
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onCopyInvoice(pesan)}
-              className="btn btn-sm btn-light py-0 px-2 text-xs rounded-pill border"
-              title="Salin Teks Invoice"
-            >
-              <i className="fas fa-file-alt me-1 text-muted" />
-              Copy
-            </button>
-          </div>
-        </div>
-      </td>
-
-      <td style={{ minWidth: "180px" }}>
-        <div className="d-flex align-items-center mb-1">
-          <div
-            className="me-2 rounded-circle overflow-hidden shadow-sm d-flex align-items-center justify-content-center bg-primary text-white font-weight-bold"
-            style={{ width: "32px", height: "32px", flexShrink: 0, fontSize: "0.8rem" }}
-          >
-            <CustomerAvatar customer={pesan.customer} fallbackType="initials" />
-          </div>
-          <div>
-            <strong className="text-sm d-block text-dark mb-0">
-              {pesan.customer.nama}
-            </strong>
-            {pesan.customer.keterangan && (
-              <span className="text-muted text-xs">({pesan.customer.keterangan})</span>
-            )}
-          </div>
-        </div>
-
-        <div className="d-flex flex-wrap gap-1 mt-1" onClick={(e) => e.stopPropagation()}>
-          <span
-            role="button"
-            onClick={() => onOpenChat(pesan.customer.telpon)}
-            className="hl-badge hl-badge-success cursor-pointer"
-            title="Buka Chat WhatsApp"
-          >
-            <i className="fab fa-whatsapp"></i>
-            {pesan.customer.telpon}
-          </span>
-
-          <span
-            className={`hl-badge ${pesan.notify_pesan_error === 1 && pesan.notify_pesan === 0 ? "hl-badge-warning" : "hl-badge-info"}`}
-            title="Status pengiriman pesan invoice"
-          >
-            Inv {pesan.notify_pesan_error === 1 && pesan.notify_pesan === 0 ? "Gagal" : "OK"}
-          </span>
-        </div>
-      </td>
-
-      <td className="text-center" style={{ minWidth: "120px" }}>
-        <div className="mb-1">
-          <span className={`hl-badge ${pesan.status_pembayaran === "Lunas" ? "hl-badge-success" : "hl-badge-danger"}`}>
-            <i className={`fas fa-${pesan.status_pembayaran === "Lunas" ? "check" : "exclamation-triangle"}`} />
-            {pesan.status_pembayaran}
-          </span>
-        </div>
-        <div className="font-weight-bold text-dark" style={{ fontSize: "0.95rem" }}>
-          <RupiahFormater value={pesan.total_harga} />
-        </div>
-      </td>
-
-      <td>{checkStatus(pesan, updateStatus)}</td>
-
-      {/* Action Column: Sleek Nota + Dropdown 3 Print + Detail */}
-      <td style={{ width: "170px" }}>
-        <div 
-          className="hl-action-cell"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* 1. Primary Action: Nota (Preview & Cetak) */}
+      {/* Pesanan */}
+      <td className="rw-td-order">
+        <div className="rw-order-top">
           <button
             type="button"
-            className="hl-btn-action hl-btn-nota"
-            onClick={() => toggleInvoicePreviewModal(pesan)}
-            title="Buka Pratinjau Nota Customer"
-            aria-label={`Preview nota pesanan ${pesan.kode_pesan}`}
+            className="rw-kode-btn riwayat-kode"
+            title="Klik untuk menyalin kode pesanan"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigator.clipboard.writeText(pesan.kode_pesan);
+              toast.success(`Kode disalin: ${pesan.kode_pesan}`, { autoClose: 1500 });
+            }}
           >
-            <i className="fa-solid fa-file-invoice" aria-hidden="true"></i>
-            <span>Nota</span>
+            <span>{pesan.kode_pesan}</span>
+            <i className="fas fa-copy" aria-hidden="true" />
           </button>
 
-          {/* 2. Print Menu Dropdown (3 Tipe Cetak Sesuai Permintaan) */}
-          {pesan.status !== "batal" && (
+          {pesan.antar === 1 && (
+            <span className="rw-tag-antar" title="Pesanan antar/jemput">
+              <i className="fas fa-truck" aria-hidden="true" /> Antar
+            </span>
+          )}
+        </div>
+
+        <div className="rw-items">
+          {details.slice(0, 3).map((detail, idx) => (
+            <div key={idx} className="rw-item-line">
+              • {detail.jenis_cuci?.nama || "Layanan"}
+            </div>
+          ))}
+          {details.length > 3 && (
+            <div className="rw-item-more">+{details.length - 3} layanan lainnya</div>
+          )}
+        </div>
+      </td>
+
+      {/* Pelanggan */}
+      <td className="rw-td-cust">
+        <div className="rw-cust">
+          <div className="rw-cust__avatar">
+            <CustomerAvatar customer={pesan.customer} fallbackType="initials" />
+          </div>
+          <div className="rw-cust__info">
+            <div className="rw-cust__name">{pesan.customer?.nama || "—"}</div>
+            {pesan.customer?.keterangan && (
+              <div className="rw-cust__note">{pesan.customer.keterangan}</div>
+            )}
+          </div>
+        </div>
+
+        <div className="rw-cust__tags" onClick={(e) => e.stopPropagation()}>
+          {pesan.customer?.telpon && (
+            <button
+              type="button"
+              className="rw-wa-btn"
+              onClick={() => onOpenChat(pesan.customer.telpon)}
+              title="Buka chat WhatsApp pelanggan"
+            >
+              <i className="fab fa-whatsapp" aria-hidden="true" />
+              <span>{pesan.customer.telpon}</span>
+            </button>
+          )}
+
+          <span className={`riwayat-badge ${waState.cls}`} title="Status pengiriman invoice WhatsApp">
+            <i className={waState.icon} aria-hidden="true" />
+            <span>{waState.label}</span>
+          </span>
+        </div>
+      </td>
+
+      {/* Tagihan */}
+      <td className="rw-td-total">
+        <div className="rw-total">
+          <RupiahFormater value={pesan.total_harga} />
+        </div>
+        <span className={`riwayat-badge ${isPaid ? "riwayat-badge--lunas" : "riwayat-badge--belum"}`}>
+          <i className={`fas ${isPaid ? "fa-check-circle" : "fa-exclamation-circle"}`} aria-hidden="true" />
+          <span>{isPaid ? "Lunas" : "Belum Lunas"}</span>
+        </span>
+      </td>
+
+      {/* Status & Waktu */}
+      <td className="rw-td-status" onClick={(e) => e.stopPropagation()}>
+        <div className="rw-status-stack">
+          <span className={`riwayat-badge ${meta.cls}`}>
+            <i className={meta.icon} aria-hidden="true" />
+            <span>{meta.label}</span>
+          </span>
+
+          <div className="rw-dates">
+            <div><span>Masuk:</span> {dayjs(pesan.tanggal_pesan).format("DD MMM, HH:mm")}</div>
+            <div><span>Selesai:</span> {dayjs(pesan.tanggal_selesai).format("DD MMM, HH:mm")}</div>
+          </div>
+
+          {!isClosed && (
+            <div className="rw-quick-status">
+              {["cuci", "setrika"].includes(pesan.status) && (
+                <button
+                  type="button"
+                  className="rw-status-btn rw-status-btn--done"
+                  onClick={() => confirmStatusChange(pesan, "selesai", updateStatus)}
+                >
+                  <i className="fas fa-check" aria-hidden="true" />
+                  <span>Tandai Selesai</span>
+                </button>
+              )}
+              {pesan.status === "selesai" && (
+                <button
+                  type="button"
+                  className="rw-status-btn rw-status-btn--pickup"
+                  onClick={() => confirmStatusChange(pesan, "diambil", updateStatus)}
+                >
+                  <i className="fas fa-box-open" aria-hidden="true" />
+                  <span>Tandai Diambil</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </td>
+
+      {/* Aksi */}
+      <td className="rw-td-action" onClick={(e) => e.stopPropagation()}>
+        <div className="rw-actions-stack">
+          <div className="rw-actions">
+            <button
+              type="button"
+              className="rw-act-btn rw-act-btn--primary"
+              onClick={() => toggleInvoicePreviewModal(pesan)}
+              title="Lihat pratinjau nota customer (tombol Spasi)"
+            >
+              <i className="fas fa-file-invoice" aria-hidden="true" />
+              <span>Nota</span>
+            </button>
+
+            {pesan.status !== "batal" && (
+              <UncontrolledDropdown>
+                <DropdownToggle
+                  tag="button"
+                  className="rw-act-btn"
+                  title="Pilihan cetak struk (tombol P)"
+                  aria-label={`Menu cetak pesanan ${pesan.kode_pesan}`}
+                >
+                  <i className="fas fa-print" aria-hidden="true" />
+                  <span>Cetak</span>
+                  <i className="fas fa-chevron-down rw-act-caret" aria-hidden="true" />
+                </DropdownToggle>
+
+                <DropdownMenu end className="rw-menu">
+                  <DropdownItem className="rw-menu-item" onClick={() => printName(pesan)}>
+                    <i className="fas fa-user-tag text-primary" aria-hidden="true" />
+                    <div>
+                      <strong>Print Nama</strong>
+                      <small>Label cuci (tanpa pembulatan)</small>
+                    </div>
+                  </DropdownItem>
+                  <DropdownItem className="rw-menu-item" onClick={() => printStrukFinal(pesan)}>
+                    <i className="fas fa-box-archive text-success" aria-hidden="true" />
+                    <div>
+                      <strong>Struk Packing</strong>
+                      <small>Tempel di paket laundry</small>
+                    </div>
+                  </DropdownItem>
+                  <DropdownItem className="rw-menu-item" onClick={() => printStrukCustomer(pesan)}>
+                    <i className="fas fa-receipt text-info" aria-hidden="true" />
+                    <div>
+                      <strong>Struk Customer</strong>
+                      <small>Format lengkap + kode QR</small>
+                    </div>
+                  </DropdownItem>
+                </DropdownMenu>
+              </UncontrolledDropdown>
+            )}
+
             <UncontrolledDropdown>
-              <DropdownToggle 
+              <DropdownToggle
                 tag="button"
-                className="hl-btn-action hl-btn-print-dropdown"
-                title="Pilihan Cetak Lainnya"
-                aria-label="Menu Cetak"
+                className="rw-act-btn"
+                title="Aksi lainnya (Detail & Salin Teks)"
+                aria-label={`Aksi lainnya pesanan ${pesan.kode_pesan}`}
               >
-                <i className="fa-solid fa-print"></i>
-                <i className="fa-solid fa-chevron-down" style={{ fontSize: "0.6rem" }}></i>
+                <i className="fas fa-ellipsis-h" aria-hidden="true" />
+                <span>Lainnya</span>
               </DropdownToggle>
 
-              <DropdownMenu end className="hl-print-menu">
-                {/* 1. Label Nama (Proses Pencucian - Tanpa Pembulatan) */}
-                <DropdownItem
-                  className="hl-print-item"
-                  onClick={() => printName(pesan)}
-                >
-                  <i className="fa-solid fa-user-tag text-primary"></i>
+              <DropdownMenu end className="rw-menu">
+                <DropdownItem className="rw-menu-item" onClick={() => toggleDetailModal(pesan)}>
+                  <i className="fas fa-eye text-primary" aria-hidden="true" />
                   <div>
-                    <div>Print Nama</div>
-                    <small className="text-muted d-block" style={{ fontSize: "0.68rem" }}>
-                      Label cuci (tanpa pembulatan)
-                    </small>
+                    <strong>Lihat Rincian</strong>
+                    <small>Buka ringkasan pesanan (Enter)</small>
                   </div>
                 </DropdownItem>
-
-                {/* 2. Struk Final / Packing */}
-                <DropdownItem
-                  className="hl-print-item"
-                  onClick={() => printStrukFinal(pesan)}
-                >
-                  <i className="fa-solid fa-box-archive text-success"></i>
+                <DropdownItem divider />
+                <DropdownItem className="rw-menu-item" onClick={() => onCopyInvoice(pesan)}>
+                  <i className="fas fa-copy text-secondary" aria-hidden="true" />
                   <div>
-                    <div>Struk Packing</div>
-                    <small className="text-muted d-block" style={{ fontSize: "0.68rem" }}>
-                      Tempel di packing laundry
-                    </small>
+                    <strong>Salin Teks Invoice</strong>
+                    <small>Untuk kirim manual via WA</small>
                   </div>
                 </DropdownItem>
-
-                {/* 3. Struk Customer (Sama Hal. Pesan + QR) */}
-                <DropdownItem
-                  className="hl-print-item"
-                  onClick={() => printStrukCustomer(pesan)}
-                >
-                  <i className="fa-solid fa-receipt text-info"></i>
+                <DropdownItem className="rw-menu-item" onClick={() => onCopySelesai(pesan)}>
+                  <i className="fas fa-comment-dots text-secondary" aria-hidden="true" />
                   <div>
-                    <div>Struk Customer</div>
-                    <small className="text-muted d-block" style={{ fontSize: "0.68rem" }}>
-                      Format lengkap + QR Code
-                    </small>
+                    <strong>Salin Teks Selesai</strong>
+                    <small>Pesan pengingat siap ambil</small>
                   </div>
                 </DropdownItem>
               </DropdownMenu>
             </UncontrolledDropdown>
-          )}
+          </div>
 
-          {/* 3. Detail Action */}
-          <button
-            type="button"
-            className="hl-btn-action hl-btn-detail"
-            onClick={() => toggleDetailModal(pesan)}
-            title="Lihat Detail Pesanan"
-            aria-label={`Buka detail pesanan ${pesan.kode_pesan}`}
-          >
-            <i className="fa-regular fa-pen-to-square"></i>
-          </button>
+          {!isClosed && (
+            <div className="rw-actions rw-actions--wa">
+              <button
+                type="button"
+                className="rw-act-btn rw-act-btn--wa-inv"
+                disabled={isSendingInvoice}
+                onClick={() => sendInvoice(pesan.kode_pesan)}
+                title={
+                  pesan.notify_pesan === 1
+                    ? "Kirim ulang invoice ke WhatsApp (tombol W)"
+                    : "Kirim invoice ke WhatsApp (tombol W)"
+                }
+              >
+                <i className={`fas ${isSendingInvoice ? "fa-circle-notch fa-spin" : "fa-paper-plane"}`} aria-hidden="true" />
+                <span>{isSendingInvoice ? "Mengirim..." : pesan.notify_pesan === 1 ? "Ulang Invoice" : "Invoice WA"}</span>
+              </button>
+              <button
+                type="button"
+                className="rw-act-btn rw-act-btn--wa-notif"
+                disabled={isSendingNotif}
+                onClick={() => sendNotification(pesan.kode_pesan)}
+                title="Kirim notifikasi cucian selesai ke WhatsApp (tombol N)"
+              >
+                <i className={`fas ${isSendingNotif ? "fa-circle-notch fa-spin" : "fa-bell"}`} aria-hidden="true" />
+                <span>{isSendingNotif ? "Mengirim..." : "Notif WA"}</span>
+              </button>
+            </div>
+          )}
         </div>
       </td>
     </tr>
   );
 });
 
-const OrderTableView = () => {
-  const { 
-    pesanan, 
-    isLoading, 
-    toggleDetailModal, 
-    updateStatus, 
-    printName, 
+const OrderTableView = ({ activeIndex = -1, onSelectIndex }) => {
+  const {
+    pesanan,
+    isLoading,
+    toggleDetailModal,
+    updateStatus,
+    printName,
     printStrukFinal,
     printStrukCustomer,
     sendInvoice,
     sendNotification,
-    toggleInvoicePreviewModal
+    sendingWaKeys,
+    toggleInvoicePreviewModal,
   } = useOrder();
-  
+
+  const resetFilters = useOrderStore((state) => state.resetFilters);
   const navigate = useNavigate();
 
   const onOpenChat = useCallback((telpon) => {
@@ -430,49 +417,487 @@ const OrderTableView = () => {
 
   const copyInvoiceMessage = useCallback((p) => {
     navigator.clipboard.writeText(buildInvoiceMessage(p))
-      .then(() => toast.success("Pesan invoice berhasil disalin!"))
-      .catch(() => toast.error("Gagal menyalin pesan invoice."));
+      .then(() => toast.success("Pesan invoice berhasil disalin"))
+      .catch(() => toast.error("Gagal menyalin pesan invoice"));
   }, []);
 
   const copySelesaiMessage = useCallback((p) => {
     navigator.clipboard.writeText(buildSelesaiMessage(p))
-      .then(() => toast.success("Pesan notifikasi selesai berhasil disalin!"))
-      .catch(() => toast.error("Gagal menyalin pesan notifikasi selesai."));
+      .then(() => toast.success("Pesan selesai berhasil disalin"))
+      .catch(() => toast.error("Gagal menyalin pesan selesai"));
   }, []);
 
-  return (
-    <CustomTable headData={headRow} currentUrl="/order">
-      {isLoading && (
-        <tr>
-          <td colSpan={6} className="text-center py-4 text-muted">
-            <i className="fas fa-spinner fa-spin me-2"></i>
-            Memuat data pesanan...
-          </td>
-        </tr>
-      )}
+  const rows = Array.isArray(pesanan?.data) ? pesanan.data : [];
 
-      {Array.isArray(pesanan?.data) &&
-        pesanan.data.map((pesan, index) => (
-          <OrderRow
-            key={pesan.kode_pesan || index}
-            pesan={pesan}
-            index={index}
-            currentPage={pesanan.current_page}
-            perPage={pesanan.per_page}
-            toggleDetailModal={toggleDetailModal}
-            updateStatus={updateStatus}
-            printName={printName}
-            printStrukFinal={printStrukFinal}
-            printStrukCustomer={printStrukCustomer}
-            sendInvoice={sendInvoice}
-            sendNotification={sendNotification}
-            toggleInvoicePreviewModal={toggleInvoicePreviewModal}
-            onCopyInvoice={copyInvoiceMessage}
-            onCopySelesai={copySelesaiMessage}
-            onOpenChat={onOpenChat}
-          />
-        ))}
-    </CustomTable>
+  return (
+    <div className="rw-table-wrap">
+      <div className="table-responsive">
+        <table className="table riwayat-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th className="text-center" style={{ width: 52 }}>No</th>
+              <th>Pesanan</th>
+              <th>Pelanggan</th>
+              <th>Tagihan</th>
+              <th>Status &amp; Waktu</th>
+              <th style={{ width: 248 }}>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading ? (
+              <TableSkeleton
+                rows={6}
+                cols={6}
+                colWidths={["36px", "72%", "78%", "64%", "70%", "84%"]}
+              />
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-0">
+                  <EmptyState
+                    icon="fas fa-receipt"
+                    title="Tidak ada transaksi ditemukan"
+                    description="Coba ubah kata kunci pencarian, status, atau rentang tanggal."
+                    actionLabel="Reset Filter"
+                    onAction={resetFilters}
+                  />
+                </td>
+              </tr>
+            ) : (
+              rows.map((pesan, index) => (
+                <OrderRow
+                  key={pesan.kode_pesan || pesan.id || index}
+                  pesan={pesan}
+                  index={index}
+                  currentPage={pesanan.current_page || 1}
+                  perPage={pesanan.per_page || 10}
+                  isActive={activeIndex === index}
+                  onSelectIndex={onSelectIndex}
+                  toggleDetailModal={toggleDetailModal}
+                  updateStatus={updateStatus}
+                  printName={printName}
+                  printStrukFinal={printStrukFinal}
+                  printStrukCustomer={printStrukCustomer}
+                  sendInvoice={sendInvoice}
+                  sendNotification={sendNotification}
+                  isSendingInvoice={Boolean(sendingWaKeys?.[`${pesan.kode_pesan}:invoice`])}
+                  isSendingNotif={Boolean(sendingWaKeys?.[`${pesan.kode_pesan}:notif`])}
+                  toggleInvoicePreviewModal={toggleInvoicePreviewModal}
+                  onCopyInvoice={copyInvoiceMessage}
+                  onCopySelesai={copySelesaiMessage}
+                  onOpenChat={onOpenChat}
+                />
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <style>{`
+        .rw-table-wrap {
+          background: #ffffff;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 14px;
+          overflow: hidden;
+        }
+        .riwayat-table {
+          margin: 0;
+          color: #0f172a;
+        }
+        .riwayat-table thead th {
+          padding: 10px 12px;
+          font-size: 0.74rem;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          color: #334155;
+          background: #e2e8f0;
+          border-bottom: 1.5px solid #cbd5e1;
+          white-space: nowrap;
+        }
+        .riwayat-table tbody td {
+          padding: 10px 12px;
+          border-bottom: 1px solid #cbd5e1;
+          vertical-align: middle;
+        }
+        .riwayat-table tbody tr:last-child td { border-bottom: 0; }
+
+        .rw-td-num {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #475569;
+          font-variant-numeric: tabular-nums;
+        }
+        .rw-td-order { min-width: 195px; }
+        .rw-order-top {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+          margin-bottom: 4px;
+        }
+        .rw-kode-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 2px 7px;
+          border-radius: 6px;
+          border: 1px solid #bfdbfe;
+          background: #eff6ff;
+          color: #1e40af;
+          font-size: 0.78rem;
+          font-weight: 800;
+          font-variant-numeric: tabular-nums;
+          cursor: pointer;
+        }
+        .rw-kode-btn:hover {
+          background: #dbeafe;
+          border-color: #1d4ed8;
+        }
+        .rw-tag-antar {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 8px;
+          border-radius: 6px;
+          background: #e0f2fe;
+          color: #075985;
+          font-size: 0.75rem;
+          font-weight: 800;
+        }
+        .rw-items {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .rw-item-line {
+          font-size: 0.76rem;
+          font-weight: 600;
+          color: #334155;
+          line-height: 1.3;
+        }
+        .rw-item-more {
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: #475569;
+          font-style: italic;
+        }
+
+        /* Pelanggan */
+        .rw-td-cust { min-width: 205px; }
+        .rw-cust {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          margin-bottom: 5px;
+        }
+        .rw-cust__avatar {
+          width: 34px;
+          height: 34px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #dbeafe;
+          color: #1e3a8a;
+          font-weight: 800;
+          font-size: 0.8rem;
+        }
+        .rw-cust__info { min-width: 0; }
+        .rw-cust__name {
+          font-size: 0.86rem;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.25;
+        }
+        .rw-cust__note {
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: #475569;
+        }
+        .rw-cust__tags {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 5px;
+          align-items: center;
+        }
+        .rw-wa-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 8px;
+          border-radius: 999px;
+          border: 1px solid #86efac;
+          background: #f0fdf4;
+          color: #166534;
+          font-size: 0.72rem;
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+          cursor: pointer;
+        }
+        .rw-wa-btn:hover { background: #dcfce7; }
+
+        /* Tagihan */
+        .rw-td-total {
+          min-width: 132px;
+          white-space: nowrap;
+        }
+        .rw-total {
+          font-size: 0.94rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin-bottom: 4px;
+          font-variant-numeric: tabular-nums;
+        }
+
+        /* Status & Waktu */
+        .rw-td-status { min-width: 170px; }
+        .rw-status-stack {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
+        }
+        .rw-dates {
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: #334155;
+          line-height: 1.35;
+          font-variant-numeric: tabular-nums;
+        }
+        .rw-dates span {
+          color: #475569;
+          font-weight: 700;
+        }
+        .rw-quick-status { display: flex; gap: 5px; flex-wrap: wrap; }
+        .rw-status-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          min-height: 28px;
+          padding: 0 9px;
+          border-radius: 7px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .rw-status-btn--done {
+          background: #ecfdf5;
+          border: 1.5px solid #059669;
+          color: #065f46;
+        }
+        .rw-status-btn--done:hover { background: #d1fae5; }
+        .rw-status-btn--pickup {
+          background: #eff6ff;
+          border: 1.5px solid #1d4ed8;
+          color: #1e3a8a;
+        }
+        .rw-status-btn--pickup:hover { background: #dbeafe; }
+
+        /* Aksi */
+        .rw-actions-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+        .rw-actions {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          flex-wrap: nowrap;
+        }
+        .rw-actions--wa .rw-act-btn {
+          flex: 1;
+          height: 30px;
+          font-size: 0.74rem;
+        }
+        .rw-act-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          height: 32px;
+          padding: 0 9px;
+          border-radius: 7px;
+          border: 1.5px solid #94a3b8;
+          background: #ffffff;
+          color: #0f172a;
+          font-size: 0.76rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .rw-act-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+        .rw-act-btn:hover:not(:disabled) {
+          background: #eff6ff;
+          border-color: #1d4ed8;
+          color: #1d4ed8;
+        }
+        .rw-act-btn--primary {
+          background: #1d4ed8;
+          border-color: #1d4ed8;
+          color: #ffffff;
+        }
+        .rw-act-btn--primary:hover {
+          background: #1e40af;
+          border-color: #1e40af;
+          color: #ffffff;
+        }
+        .rw-act-btn--wa-inv {
+          background: #fff7ed;
+          border-color: #ea580c;
+          color: #9a3412;
+        }
+        .rw-act-btn--wa-inv:hover {
+          background: #ffedd5;
+          border-color: #c2410c;
+          color: #7c2d12;
+        }
+        .rw-act-btn--wa-notif {
+          background: #ecfdf5;
+          border-color: #059669;
+          color: #065f46;
+        }
+        .rw-act-btn--wa-notif:hover {
+          background: #d1fae5;
+          border-color: #047857;
+          color: #064e3b;
+        }
+        .rw-act-caret { font-size: 0.7rem; }
+
+        /* Sorotan navigasi keyboard */
+        .riwayat-table tbody tr.is-kb-active {
+          outline: 2.5px solid #2563eb;
+          outline-offset: -2px;
+          position: relative;
+          z-index: 2;
+        }
+        .riwayat-table tbody tr.is-kb-active td:first-child {
+          box-shadow: inset 6px 0 0 #2563eb;
+        }
+        .riwayat-table tbody tr.order-row-diambil.is-kb-active,
+        .riwayat-table tbody tr.order-row-batal.is-kb-active {
+          outline: 2.5px solid #fde047;
+          outline-offset: -2px;
+        }
+
+        /* Dropdown menu jelas & lapang */
+        .rw-menu {
+          min-width: 240px;
+          padding: 8px !important;
+          border-radius: 12px !important;
+          border: 1.5px solid #cbd5e1 !important;
+          box-shadow: 0 14px 32px rgba(15, 23, 42, 0.2) !important;
+        }
+        .rw-menu-item {
+          display: flex !important;
+          align-items: center;
+          gap: 12px;
+          padding: 9px 12px !important;
+          border-radius: 8px;
+          font-size: 0.875rem !important;
+        }
+        .rw-menu-item i {
+          width: 18px;
+          text-align: center;
+          font-size: 1rem;
+        }
+        .rw-menu-item strong {
+          display: block;
+          font-size: 0.875rem;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.25;
+        }
+        .rw-menu-item small {
+          display: block;
+          font-size: 0.75rem;
+          color: #475569;
+          font-weight: 500;
+        }
+        .rw-menu-item:hover { background: #eff6ff !important; }
+
+        /* Dark mode */
+        body.dark-mode .rw-table-wrap {
+          background: #131b2c;
+          border-color: #334155;
+        }
+        body.dark-mode .riwayat-table { color: #f1f5f9; }
+        body.dark-mode .riwayat-table thead th {
+          background: #0f172a;
+          color: #e2e8f0;
+          border-bottom-color: #334155;
+        }
+        body.dark-mode .riwayat-table tbody td { border-bottom-color: #334155; }
+        body.dark-mode .rw-td-num { color: #cbd5e1; }
+        body.dark-mode .rw-kode-btn {
+          background: rgba(37, 99, 235, 0.25);
+          border-color: #60a5fa;
+          color: #dbeafe;
+        }
+        body.dark-mode .rw-tag-antar {
+          background: rgba(2, 132, 199, 0.25);
+          color: #bae6fd;
+        }
+        body.dark-mode .rw-item-line,
+        body.dark-mode .rw-dates,
+        body.dark-mode .rw-dates span,
+        body.dark-mode .rw-cust__note { color: #cbd5e1; }
+        body.dark-mode .rw-item-more { color: #94a3b8; }
+        body.dark-mode .rw-cust__name,
+        body.dark-mode .rw-total { color: #f8fafc; }
+        body.dark-mode .rw-wa-btn {
+          background: rgba(22, 101, 52, 0.35);
+          border-color: #4ade80;
+          color: #dcfce7;
+        }
+        body.dark-mode .rw-status-btn--done {
+          background: rgba(5, 150, 105, 0.28);
+          border-color: #34d399;
+          color: #d1fae5;
+        }
+        body.dark-mode .rw-status-btn--pickup {
+          background: rgba(37, 99, 235, 0.28);
+          border-color: #60a5fa;
+          color: #dbeafe;
+        }
+        body.dark-mode .rw-act-btn {
+          background: #1e293b;
+          border-color: #475569;
+          color: #f1f5f9;
+        }
+        body.dark-mode .rw-act-btn--primary {
+          background: #2563eb;
+          border-color: #2563eb;
+          color: #ffffff;
+        }
+        body.dark-mode .rw-act-btn--wa-inv {
+          background: rgba(217, 119, 6, 0.28);
+          border-color: #fbbf24;
+          color: #fef3c7;
+        }
+        body.dark-mode .rw-act-btn--wa-notif {
+          background: rgba(5, 150, 105, 0.28);
+          border-color: #34d399;
+          color: #d1fae5;
+        }
+        body.dark-mode .riwayat-table tbody tr.is-kb-active {
+          outline-color: #60a5fa;
+        }
+        body.dark-mode .rw-menu {
+          background: #1e293b !important;
+          border-color: #475569 !important;
+        }
+        body.dark-mode .rw-menu-item strong { color: #f8fafc; }
+        body.dark-mode .rw-menu-item small { color: #cbd5e1; }
+        body.dark-mode .rw-menu-item:hover { background: #26354d !important; }
+      `}</style>
+    </div>
   );
 };
 

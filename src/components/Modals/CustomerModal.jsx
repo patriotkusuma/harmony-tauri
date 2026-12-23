@@ -1,12 +1,12 @@
 /* ================================================================
-   Kasir — Modal: CustomerModal
+   Kasir — Modal: CustomerModal (Ramah Mata & Mudah Dipahami)
    ----------------------------------------------------------------
-   Tugasnya cuma satu: memilih pelanggan secepat mungkin.
-   - Satu kolom, klik baris langsung memilih & menutup modal.
-   - Nama baru bisa disimpan lewat tombol "Pakai Nama Ini".
-   - Query pencarian dipisah dari data pelanggan yang sudah dipilih.
+   - Input besar 46px dengan label jelas (14px) dan kontras tinggi
+   - Daftar pelanggan lapang, nama lengkap terbaca tegas (17px)
+   - Klik baris langsung memilih & menutup modal
+   - Tombol pelanggan baru besar & jelas di kanan bawah
    ================================================================ */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Button,
     Dropdown,
@@ -36,7 +36,6 @@ const CustomerModal = ({
     onSelectCustomer,
     onUseNewCustomer,
 }) => {
-    // State pencarian sengaja lokal. Data pelanggan terpilih tetap di hook induk.
     const [queryNama, setQueryNama] = useState('');
     const [phoneBody, setPhoneBody] = useState('');
     const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY);
@@ -44,6 +43,9 @@ const CustomerModal = ({
     const [countrySearch, setCountrySearch] = useState('');
     const [waStatus, setWaStatus] = useState(null);
     const [isCheckingWa, setIsCheckingWa] = useState(false);
+    const [activeIdx, setActiveIdx] = useState(0);
+    const nameInputRef = useRef(null);
+    const resultsRef = useRef(null);
 
     const selectedCountry = COUNTRY_LIST.find((c) => c.code === countryCode) || COUNTRY_LIST[0];
     const fullPhone = phoneBody ? `${countryCode}${phoneBody}` : '';
@@ -59,7 +61,6 @@ const CustomerModal = ({
         );
     }, [countrySearch]);
 
-    // Saat modal ditutup, bersihkan pencarian. Saat dibuka, mulai dari kosong.
     useEffect(() => {
         if (!isOpen) {
             setQueryNama('');
@@ -69,14 +70,25 @@ const CustomerModal = ({
             setCountryOpen(false);
             setWaStatus(null);
             setIsCheckingWa(false);
+            setActiveIdx(0);
             onSearch?.('', '');
             return;
         }
 
+        setActiveIdx(0);
         onSearch?.('', '');
     }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Pencarian berjalan saat nama atau nomor berubah.
+    useEffect(() => {
+        setActiveIdx(0);
+    }, [pelanggan]);
+
+    useEffect(() => {
+        if (!isOpen || activeIdx < 0 || !resultsRef.current) return;
+        const row = resultsRef.current.querySelector(`[data-cust-idx="${activeIdx}"]`);
+        row?.scrollIntoView({ block: 'nearest' });
+    }, [activeIdx, isOpen]);
+
     useEffect(() => {
         if (!isOpen) return;
 
@@ -141,19 +153,39 @@ const CustomerModal = ({
         toggle?.();
     };
 
+    const handleSearchKeyDown = (event) => {
+        if (countryOpen) return;
+        if (event.key === 'ArrowDown' && pelanggan.length > 0) {
+            event.preventDefault();
+            setActiveIdx((prev) => Math.min(pelanggan.length - 1, prev + 1));
+        } else if (event.key === 'ArrowUp' && pelanggan.length > 0) {
+            event.preventDefault();
+            setActiveIdx((prev) => Math.max(0, prev - 1));
+        } else if (event.key === 'Enter') {
+            if (hasQuery && pelanggan.length > 0 && pelanggan[activeIdx]) {
+                event.preventDefault();
+                handleSelect(pelanggan[activeIdx]);
+            } else if (canUseNew) {
+                event.preventDefault();
+                handleUseNew();
+            }
+        }
+    };
+
     return (
         <Modal
             centered
             size="lg"
             isOpen={isOpen}
             autoFocus={false}
+            onOpened={() => nameInputRef.current?.focus()}
             toggle={toggle}
             contentClassName="customer-picker__content"
         >
             <ModalHeader toggle={toggle} className="customer-picker__header">
                 <span className="customer-picker__title">Pilih Pelanggan</span>
                 <span className="customer-picker__subtitle">
-                    Cari pelanggan lama, atau ketik nama untuk pelanggan baru.
+                    Ketik nama atau nomor HP untuk mencari pelanggan lama, atau buat nama baru.
                 </span>
             </ModalHeader>
 
@@ -161,15 +193,16 @@ const CustomerModal = ({
                 <div className="customer-picker__search">
                     <div className="customer-picker__field">
                         <label className="customer-picker__label" htmlFor="customer-search-name">
-                            Nama pelanggan
+                            Nama Pelanggan
                         </label>
                         <Input
+                            innerRef={nameInputRef}
                             id="customer-search-name"
-                            autoFocus
                             className="customer-picker__input"
-                            placeholder="Ketik sebagian nama..."
+                            placeholder="Contoh: Bu Siti..."
                             value={queryNama}
                             onChange={(e) => setQueryNama(e.target.value)}
+                            onKeyDown={handleSearchKeyDown}
                             autoComplete="off"
                         />
                     </div>
@@ -213,7 +246,7 @@ const CustomerModal = ({
                                         >
                                             <span className="me-2">{country.flag}</span>
                                             <span className="flex-fill">{country.name}</span>
-                                            <span className="text-muted small">+{country.code}</span>
+                                            <span className="text-muted">+{country.code}</span>
                                         </DropdownItem>
                                     ))}
                                 </DropdownMenu>
@@ -226,6 +259,7 @@ const CustomerModal = ({
                                 placeholder="81234567890"
                                 value={phoneBody}
                                 onChange={handlePhoneChange}
+                                onKeyDown={handleSearchKeyDown}
                                 autoComplete="off"
                             />
 
@@ -234,17 +268,17 @@ const CustomerModal = ({
                                 className={`customer-picker__wa-check ${waStatus === 'active' ? 'is-active' : ''} ${waStatus === 'inactive' ? 'is-inactive' : ''}`}
                                 onClick={handleCheckWhatsApp}
                                 disabled={isCheckingWa || phoneBody.length < 3}
-                                title="Cek nomor ini terdaftar di WhatsApp"
+                                title="Cek apakah nomor terdaftar di WhatsApp"
                                 aria-label="Cek nomor WhatsApp"
                             >
                                 {isCheckingWa ? (
-                                    <i className="fas fa-spinner fa-spin" />
+                                    <i className="fas fa-spinner fa-spin" aria-hidden="true" />
                                 ) : waStatus === 'active' ? (
-                                    <i className="fas fa-check-circle" />
+                                    <i className="fas fa-check-circle" aria-hidden="true" />
                                 ) : waStatus === 'inactive' ? (
-                                    <i className="fas fa-times-circle" />
+                                    <i className="fas fa-times-circle" aria-hidden="true" />
                                 ) : (
-                                    <i className="fab fa-whatsapp" />
+                                    <i className="fab fa-whatsapp" aria-hidden="true" />
                                 )}
                             </button>
                         </div>
@@ -257,54 +291,59 @@ const CustomerModal = ({
                     </div>
                 </div>
 
-                <div className="customer-picker__results slim-scroll">
+                <div className="customer-picker__results slim-scroll" ref={resultsRef}>
                     {isSearchingCustomers ? (
                         <div className="customer-picker__state">
-                            <i className="fas fa-circle-notch fa-spin" />
-                            <span>Mencari pelanggan...</span>
+                            <i className="fas fa-circle-notch fa-spin" aria-hidden="true" />
+                            <span>Sedang mencari pelanggan...</span>
                         </div>
                     ) : !hasQuery ? (
                         <div className="customer-picker__state customer-picker__state--muted">
-                            <i className="fas fa-search" />
-                            <span>Mulai ketik nama atau nomor WhatsApp.</span>
+                            <i className="fas fa-search" aria-hidden="true" />
+                            <span>Mulai ketik nama atau nomor WhatsApp di atas.</span>
                         </div>
                     ) : pelanggan.length > 0 ? (
                         <>
                             <div className="customer-picker__result-count">
-                                {pelanggan.length} pelanggan ditemukan
+                                {pelanggan.length} pelanggan ditemukan — klik salah satu untuk memilih
                             </div>
-                            {pelanggan.map((plg) => (
+                            {pelanggan.map((plg, idx) => (
                                 <button
                                     key={plg.id ?? `${plg.nama}-${plg.telpon}`}
                                     type="button"
-                                    className="customer-picker__row"
+                                    data-cust-idx={idx}
+                                    className={`customer-picker__row${idx === activeIdx ? ' is-kb-active' : ''}`}
+                                    onMouseEnter={() => setActiveIdx(idx)}
                                     onClick={() => handleSelect(plg)}
                                 >
-                                    <InitialsAvatar name={plg.nama} size={42} />
+                                    <InitialsAvatar name={plg.nama} size={46} />
                                     <span className="customer-picker__row-body">
                                         <span className="customer-picker__row-top">
                                             <span className="customer-picker__row-name">{plg.nama}</span>
                                             {plg.telpon && (
                                                 <span className="customer-picker__row-phone">
-                                                    <i className="fab fa-whatsapp" /> {plg.telpon}
+                                                    <i className="fab fa-whatsapp" aria-hidden="true" /> {plg.telpon}
                                                 </span>
                                             )}
                                         </span>
-                                        <CustomerInsightLine insights={plg.insights} showDebt size="xs" />
+                                        <CustomerInsightLine insights={plg.insights} showDebt size="sm" />
                                         {plg.keterangan && (
                                             <span className="customer-picker__row-note">{plg.keterangan}</span>
                                         )}
                                     </span>
-                                    <i className="fas fa-chevron-right customer-picker__row-arrow" />
+                                    <span className="customer-picker__row-pick">
+                                        <span>Pilih</span>
+                                        <i className="fas fa-chevron-right" aria-hidden="true" />
+                                    </span>
                                 </button>
                             ))}
                         </>
                     ) : (
                         <div className="customer-picker__empty">
-                            <i className="fas fa-user-plus" />
+                            <i className="fas fa-user-plus" aria-hidden="true" />
                             <div>
                                 <strong>Belum ada pelanggan yang cocok.</strong>
-                                <span>Kalau ini pelanggan baru, pakai tombol “Pakai Nama Ini” di bawah.</span>
+                                <span>Jika ini pelanggan baru, klik tombol “Pakai Nama Ini” di kanan bawah.</span>
                             </div>
                         </div>
                     )}
@@ -312,7 +351,7 @@ const CustomerModal = ({
             </ModalBody>
 
             <ModalFooter className="customer-picker__footer">
-                <Button color="link" className="customer-picker__cancel" onClick={toggle}>
+                <Button className="customer-picker__cancel" onClick={toggle}>
                     Batal
                 </Button>
 
@@ -324,7 +363,7 @@ const CustomerModal = ({
                         disabled={!canUseNew}
                         onClick={handleUseNew}
                     >
-                        <i className="fas fa-user-plus me-2" />
+                        <i className="fas fa-user-plus me-2" aria-hidden="true" />
                         Pakai Nama Ini
                     </Button>
                 </div>
@@ -333,208 +372,214 @@ const CustomerModal = ({
             <style>{`
                 .customer-picker__content {
                     border: 0 !important;
-                    border-radius: 18px !important;
+                    border-radius: 16px !important;
                     overflow: hidden;
-                    box-shadow: 0 24px 60px rgba(50,50,93,0.22), 0 8px 20px rgba(0,0,0,0.08);
+                    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
                 }
                 .customer-picker__header {
-                    border-bottom: 1px solid #eef0f5 !important;
-                    padding: 16px 20px !important;
+                    border-bottom: 1.5px solid #cbd5e1 !important;
+                    padding: 18px 22px !important;
                     align-items: flex-start;
-                }
-                .customer-picker__header .btn-close {
-                    margin-top: 1px;
                 }
                 .customer-picker__title {
                     display: block;
-                    font-size: 1.12rem;
+                    font-size: 1.25rem;
                     font-weight: 800;
-                    color: #32325d;
+                    color: #0f172a;
                     line-height: 1.2;
                 }
                 .customer-picker__subtitle {
                     display: block;
-                    margin-top: 3px;
-                    font-size: 0.76rem;
-                    font-weight: 600;
-                    color: #8898aa;
+                    margin-top: 4px;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    color: #475569;
                 }
                 .customer-picker__search {
                     display: grid;
                     grid-template-columns: 1fr 1fr;
-                    gap: 12px;
-                    padding: 14px 18px;
-                    background: #f8f9fe;
-                    border-bottom: 1px solid #eef0f5;
+                    gap: 14px;
+                    padding: 16px 22px;
+                    background: #f1f5f9;
+                    border-bottom: 1.5px solid #cbd5e1;
                 }
                 .customer-picker__field { min-width: 0; }
                 .customer-picker__label {
                     display: block;
-                    margin-bottom: 5px;
-                    font-size: 0.68rem;
+                    margin-bottom: 6px;
+                    font-size: 0.875rem;
                     font-weight: 800;
-                    letter-spacing: 0.05em;
-                    text-transform: uppercase;
-                    color: #6b7c93;
+                    color: #0f172a;
                 }
                 .customer-picker__label span {
                     font-weight: 600;
-                    text-transform: none;
-                    letter-spacing: 0;
-                    color: #a3aed0;
+                    color: #475569;
                 }
                 .customer-picker__input {
-                    height: 42px;
-                    border: 1px solid #dfe3eb !important;
+                    height: 46px;
+                    border: 1.5px solid #64748b !important;
                     border-radius: 10px !important;
-                    background: #fff !important;
-                    color: #32325d !important;
-                    font-size: 0.86rem !important;
+                    background: #ffffff !important;
+                    color: #0f172a !important;
+                    font-size: 1rem !important;
                     font-weight: 600 !important;
                     box-shadow: none !important;
                 }
                 .customer-picker__input:focus {
-                    border-color: #5e72e4 !important;
-                    box-shadow: 0 0 0 3px rgba(94,114,228,0.12) !important;
+                    border-color: #1d4ed8 !important;
+                    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2) !important;
                 }
                 .customer-picker__phone {
                     display: flex;
                     align-items: stretch;
-                    gap: 6px;
+                    gap: 8px;
                 }
                 .customer-picker__phone .dropdown { flex-shrink: 0; }
                 .customer-picker__country {
-                    height: 42px;
-                    min-width: 84px;
-                    padding: 0 10px;
-                    border: 1px solid #dfe3eb !important;
+                    height: 46px;
+                    min-width: 88px;
+                    padding: 0 12px;
+                    border: 1.5px solid #64748b !important;
                     border-radius: 10px !important;
-                    background: #fff !important;
-                    color: #525f7f !important;
-                    font-size: 0.78rem !important;
-                    font-weight: 800 !important;
+                    background: #ffffff !important;
+                    color: #0f172a !important;
+                    font-size: 0.9375rem !important;
+                    font-weight: 700 !important;
                     box-shadow: none !important;
                     display: inline-flex;
                     align-items: center;
                     gap: 5px;
                 }
                 .customer-picker__country-menu {
-                    min-width: 260px;
+                    min-width: 270px;
                     max-height: 300px;
                     overflow-y: auto;
-                    border: 1px solid #eef0f5;
+                    border: 1.5px solid #cbd5e1;
                     border-radius: 12px;
-                    box-shadow: 0 14px 30px rgba(50,50,93,0.16);
+                    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.2);
                     padding: 8px;
                 }
                 .customer-picker__country-search {
                     position: sticky;
                     top: -8px;
                     z-index: 2;
-                    background: #fff;
+                    background: #ffffff;
                     padding: 4px 4px 8px;
                 }
                 .customer-picker__country-search input {
-                    height: 34px;
-                    font-size: 0.78rem;
+                    height: 40px;
+                    font-size: 0.9375rem;
                 }
                 .customer-picker__country-menu .dropdown-item {
                     border-radius: 8px;
-                    font-size: 0.8rem;
-                    padding: 8px 10px;
+                    font-size: 0.9375rem;
+                    padding: 9px 12px;
                 }
                 .customer-picker__phone-input { flex: 1; min-width: 0; }
                 .customer-picker__wa-check {
-                    width: 42px;
+                    width: 46px;
                     flex-shrink: 0;
-                    border: 1px solid #dfe3eb;
+                    border: 1.5px solid #64748b;
                     border-radius: 10px;
-                    background: #fff;
-                    color: #2dce89;
-                    font-size: 0.95rem;
-                    transition: all 0.15s ease;
+                    background: #ffffff;
+                    color: #047857;
+                    font-size: 1.2rem;
+                    cursor: pointer;
                 }
-                .customer-picker__wa-check:hover:not(:disabled) { background: #f0fbf6; border-color: #2dce89; }
-                .customer-picker__wa-check:disabled { color: #c8d0dd; cursor: not-allowed; }
-                .customer-picker__wa-check.is-active { background: #f0fbf6; border-color: #2dce89; }
-                .customer-picker__wa-check.is-inactive { color: #f5365c; background: #fff5f7; border-color: rgba(245,54,92,0.35); }
+                .customer-picker__wa-check:hover:not(:disabled) { background: #ecfdf5; border-color: #047857; }
+                .customer-picker__wa-check:disabled { color: #94a3b8; border-color: #cbd5e1; cursor: not-allowed; }
+                .customer-picker__wa-check.is-active { background: #ecfdf5; border-color: #047857; }
+                .customer-picker__wa-check.is-inactive { color: #b91c1c; background: #fef2f2; border-color: #dc2626; }
                 .customer-picker__wa-note {
                     display: inline-block;
-                    margin-top: 4px;
-                    font-size: 0.68rem;
+                    margin-top: 5px;
+                    font-size: 0.8125rem;
                     font-weight: 700;
                 }
-                .customer-picker__wa-note.is-active { color: #1a8f5e; }
-                .customer-picker__wa-note.is-inactive { color: #f5365c; }
+                .customer-picker__wa-note.is-active { color: #065f46; }
+                .customer-picker__wa-note.is-inactive { color: #991b1b; }
                 .customer-picker__results {
-                    min-height: 230px;
-                    max-height: min(48vh, 390px);
+                    min-height: 250px;
+                    max-height: min(50vh, 410px);
                     overflow-y: auto;
-                    padding: 12px 14px 6px;
-                    background: #fff;
+                    padding: 14px 18px 8px;
+                    background: #f8fafc;
                 }
                 .customer-picker__result-count {
-                    padding: 0 4px 7px;
-                    font-size: 0.68rem;
-                    font-weight: 800;
-                    letter-spacing: 0.04em;
-                    text-transform: uppercase;
-                    color: #a3aed0;
+                    padding: 0 2px 10px;
+                    font-size: 0.8125rem;
+                    font-weight: 700;
+                    color: #334155;
                 }
                 .customer-picker__row {
                     display: flex;
                     align-items: center;
-                    gap: 11px;
+                    gap: 14px;
                     width: 100%;
-                    padding: 10px 11px;
-                    margin-bottom: 8px;
-                    border: 1px solid #eef0f5;
+                    padding: 12px 14px;
+                    margin-bottom: 10px;
+                    border: 1.5px solid #cbd5e1;
                     border-radius: 12px;
-                    background: #fff;
+                    background: #ffffff;
                     text-align: left;
                     cursor: pointer;
-                    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+                    transition: border-color 0.15s ease, background 0.15s ease;
                 }
                 .customer-picker__row:hover,
                 .customer-picker__row:focus-visible {
-                    border-color: #b9c2f4;
-                    background: #f8f9ff;
-                    transform: translateY(-1px);
+                    border-color: #1d4ed8;
+                    background: #eff6ff;
                     outline: none;
                 }
-                .customer-picker__row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+                .customer-picker__row-body {
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 3px;
+                }
                 .customer-picker__row-top {
                     display: flex;
                     align-items: baseline;
-                    gap: 8px;
+                    gap: 10px;
                     flex-wrap: wrap;
-                    margin-bottom: 2px;
                 }
                 .customer-picker__row-name {
-                    font-size: 0.9rem;
+                    font-size: 1.0625rem;
                     font-weight: 800;
-                    color: #32325d;
-                    line-height: 1.2;
+                    color: #0f172a;
+                    line-height: 1.25;
                 }
                 .customer-picker__row-phone {
-                    font-size: 0.68rem;
+                    font-size: 0.875rem;
                     font-weight: 700;
-                    color: #8898aa;
+                    color: #334155;
                     white-space: nowrap;
+                    font-variant-numeric: tabular-nums;
                 }
-                .customer-picker__row-phone i { color: #2dce89; }
+                .customer-picker__row-phone i { color: #15803d; }
                 .customer-picker__row-note {
-                    margin-top: 3px;
-                    font-size: 0.68rem;
-                    color: #8898aa;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
+                    font-size: 0.8125rem;
+                    color: #475569;
+                    font-weight: 500;
                 }
-                .customer-picker__row-arrow {
-                    font-size: 0.62rem;
-                    color: #c8d0dd;
+                .customer-picker__row-pick {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 7px 12px;
+                    border-radius: 8px;
+                    background: #eff6ff;
+                    border: 1px solid #bfdbfe;
+                    color: #1d4ed8;
+                    font-size: 0.8125rem;
+                    font-weight: 800;
                     flex-shrink: 0;
+                }
+                .customer-picker__row:hover .customer-picker__row-pick {
+                    background: #1d4ed8;
+                    border-color: #1d4ed8;
+                    color: #ffffff;
                 }
                 .customer-picker__state,
                 .customer-picker__empty {
@@ -542,192 +587,200 @@ const CustomerModal = ({
                     flex-direction: column;
                     align-items: center;
                     justify-content: center;
-                    gap: 8px;
-                    min-height: 210px;
+                    gap: 10px;
+                    min-height: 220px;
                     padding: 20px;
                     text-align: center;
-                    color: #5e72e4;
+                    color: #1d4ed8;
                 }
-                .customer-picker__state i,
-                .customer-picker__empty > i {
-                    font-size: 1.4rem;
-                    opacity: 0.75;
-                }
+                .customer-picker__state i { font-size: 1.6rem; }
                 .customer-picker__state span {
-                    font-size: 0.8rem;
-                    font-weight: 700;
-                    color: #8898aa;
+                    font-size: 0.9375rem;
+                    font-weight: 600;
+                    color: #334155;
                 }
-                .customer-picker__state--muted i { color: #a3aed0; }
+                .customer-picker__state--muted i { color: #64748b; }
                 .customer-picker__empty {
                     flex-direction: row;
                     justify-content: flex-start;
                     min-height: 0;
                     padding: 18px;
-                    border: 1px dashed #d9def0;
+                    border: 1.5px dashed #94a3b8;
                     border-radius: 12px;
-                    background: #f8f9fe;
+                    background: #ffffff;
                     text-align: left;
                 }
                 .customer-picker__empty > i {
-                    width: 38px;
-                    height: 38px;
+                    width: 44px;
+                    height: 44px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     border-radius: 50%;
-                    background: rgba(94,114,228,0.1);
+                    background: #dbeafe;
+                    color: #1d4ed8;
+                    font-size: 1.15rem;
                     flex-shrink: 0;
                 }
                 .customer-picker__empty strong {
                     display: block;
-                    font-size: 0.84rem;
-                    color: #32325d;
+                    font-size: 1rem;
+                    color: #0f172a;
                 }
                 .customer-picker__empty span {
                     display: block;
-                    margin-top: 2px;
-                    font-size: 0.72rem;
-                    color: #8898aa;
-                    line-height: 1.35;
+                    margin-top: 3px;
+                    font-size: 0.875rem;
+                    color: #334155;
+                    line-height: 1.4;
                 }
                 .customer-picker__footer {
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
                     gap: 12px;
-                    border-top: 1px solid #eef0f5 !important;
-                    padding: 12px 18px !important;
-                    background: #fff;
+                    border-top: 1.5px solid #cbd5e1 !important;
+                    padding: 14px 22px !important;
+                    background: #ffffff;
                 }
                 .customer-picker__cancel {
-                    padding: 0 !important;
-                    color: #8898aa !important;
+                    min-height: 44px;
+                    padding: 0 20px !important;
+                    border: 1.5px solid #94a3b8 !important;
+                    border-radius: 10px !important;
+                    background: #ffffff !important;
+                    color: #0f172a !important;
                     font-weight: 800 !important;
-                    font-size: 0.8rem !important;
-                    text-decoration: none !important;
+                    font-size: 0.9375rem !important;
                 }
                 .customer-picker__footer-right {
                     display: flex;
                     align-items: center;
-                    gap: 10px;
+                    gap: 12px;
                 }
                 .customer-picker__new-hint {
-                    font-size: 0.72rem;
+                    font-size: 0.875rem;
                     font-weight: 600;
-                    color: #8898aa;
+                    color: #334155;
                 }
                 .customer-picker__new-btn {
+                    min-height: 44px;
                     border-radius: 10px !important;
-                    padding: 8px 14px !important;
-                    font-size: 0.8rem !important;
+                    padding: 0 20px !important;
+                    background: #1d4ed8 !important;
+                    border-color: #1d4ed8 !important;
+                    font-size: 0.9375rem !important;
                     font-weight: 800 !important;
-                    box-shadow: 0 4px 10px rgba(94,114,228,0.22) !important;
+                }
+                .customer-picker__new-btn:disabled {
+                    background: #e2e8f0 !important;
+                    border-color: #cbd5e1 !important;
+                    color: #475569 !important;
+                    opacity: 1 !important;
                 }
 
                 /* ── Dark mode ─────────────────────────────────────── */
                 body.dark-mode .customer-picker__content {
-                    background: #161b22;
-                    box-shadow: 0 24px 60px rgba(0,0,0,0.75), 0 8px 20px rgba(0,0,0,0.45);
+                    background: #131b2c;
+                    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
                 }
                 body.dark-mode .customer-picker__header {
-                    background: #161b22;
-                    border-bottom-color: rgba(255,255,255,0.06) !important;
+                    background: #131b2c;
+                    border-bottom-color: #334155 !important;
                 }
-                body.dark-mode .customer-picker__header .btn-close { filter: invert(1) grayscale(1); opacity: .6; }
-                body.dark-mode .customer-picker__title { color: #f1f5f9; }
-                body.dark-mode .customer-picker__subtitle { color: #94a3b8; }
+                body.dark-mode .customer-picker__header .btn-close { filter: invert(1) grayscale(1); opacity: .8; }
+                body.dark-mode .customer-picker__title { color: #f8fafc; }
+                body.dark-mode .customer-picker__subtitle { color: #cbd5e1; }
                 body.dark-mode .customer-picker__search {
-                    background: #111827;
-                    border-bottom-color: rgba(255,255,255,0.06);
+                    background: #0f172a;
+                    border-bottom-color: #334155;
                 }
-                body.dark-mode .customer-picker__label { color: #94a3b8; }
-                body.dark-mode .customer-picker__label span { color: #64748b; }
+                body.dark-mode .customer-picker__label { color: #f1f5f9; }
+                body.dark-mode .customer-picker__label span { color: #cbd5e1; }
                 body.dark-mode .customer-picker__input,
                 body.dark-mode .customer-picker__country {
-                    background: #0f172a !important;
-                    border-color: rgba(255,255,255,0.12) !important;
-                    color: #e2e8f0 !important;
+                    background: #1e293b !important;
+                    border-color: #475569 !important;
+                    color: #f8fafc !important;
                 }
-                body.dark-mode .customer-picker__input::placeholder { color: #64748b; }
-                body.dark-mode .customer-picker__input:focus {
-                    border-color: #60a5fa !important;
-                    box-shadow: 0 0 0 3px rgba(96,165,250,0.15) !important;
-                }
+                body.dark-mode .customer-picker__input::placeholder { color: #94a3b8; }
                 body.dark-mode .customer-picker__country-menu {
                     background: #1e293b;
-                    border-color: rgba(255,255,255,0.1);
-                    box-shadow: 0 14px 30px rgba(0,0,0,0.7);
+                    border-color: #475569;
                 }
                 body.dark-mode .customer-picker__country-search { background: #1e293b; }
-                body.dark-mode .customer-picker__country-menu .dropdown-item { color: #cbd5e1; }
-                body.dark-mode .customer-picker__country-menu .dropdown-item:hover,
-                body.dark-mode .customer-picker__country-menu .dropdown-item:focus {
-                    background: #243247;
-                    color: #93c5fd;
+                body.dark-mode .customer-picker__country-menu .dropdown-item { color: #f1f5f9; }
+                body.dark-mode .customer-picker__country-menu .dropdown-item:hover {
+                    background: #26354d;
+                    color: #ffffff;
                 }
                 body.dark-mode .customer-picker__wa-check {
                     background: #1e293b;
-                    border-color: rgba(255,255,255,0.12);
+                    border-color: #475569;
                     color: #4ade80;
                 }
-                body.dark-mode .customer-picker__wa-check:hover:not(:disabled) {
-                    background: rgba(45,206,137,0.14);
-                    border-color: #2dce89;
-                }
-                body.dark-mode .customer-picker__wa-check:disabled { color: #475569; }
-                body.dark-mode .customer-picker__wa-check.is-active {
-                    background: rgba(45,206,137,0.14);
-                    border-color: #2dce89;
-                }
-                body.dark-mode .customer-picker__wa-check.is-inactive {
-                    background: rgba(245,54,92,0.15);
-                    border-color: rgba(245,54,92,0.4);
-                    color: #fb7185;
-                }
                 body.dark-mode .customer-picker__wa-note.is-active { color: #4ade80; }
-                body.dark-mode .customer-picker__wa-note.is-inactive { color: #fb7185; }
-                body.dark-mode .customer-picker__results { background: #0f141b; }
-                body.dark-mode .customer-picker__result-count { color: #64748b; }
+                body.dark-mode .customer-picker__wa-note.is-inactive { color: #fca5a5; }
+                body.dark-mode .customer-picker__results { background: #0f172a; }
+                body.dark-mode .customer-picker__result-count { color: #cbd5e1; }
                 body.dark-mode .customer-picker__row {
                     background: #1e293b;
-                    border-color: rgba(255,255,255,0.06);
+                    border-color: #475569;
                 }
                 body.dark-mode .customer-picker__row:hover,
                 body.dark-mode .customer-picker__row:focus-visible {
-                    background: #243247;
-                    border-color: #3b82f6;
+                    background: #26354d;
+                    border-color: #60a5fa;
                 }
-                body.dark-mode .customer-picker__row-name { color: #f1f5f9; }
-                body.dark-mode .customer-picker__row-phone { color: #94a3b8; }
-                body.dark-mode .customer-picker__row-note { color: #94a3b8; }
-                body.dark-mode .customer-picker__row-arrow { color: #475569; }
-                body.dark-mode .customer-picker__state { color: #60a5fa; }
-                body.dark-mode .customer-picker__state span { color: #94a3b8; }
-                body.dark-mode .customer-picker__state--muted i { color: #475569; }
+                body.dark-mode .customer-picker__row-name { color: #f8fafc; }
+                body.dark-mode .customer-picker__row-phone { color: #e2e8f0; }
+                body.dark-mode .customer-picker__row-note { color: #cbd5e1; }
+                body.dark-mode .customer-picker__row-pick {
+                    background: rgba(37, 99, 235, 0.25);
+                    border-color: rgba(96, 165, 250, 0.45);
+                    color: #bfdbfe;
+                }
+                body.dark-mode .customer-picker__state span { color: #cbd5e1; }
                 body.dark-mode .customer-picker__empty {
                     background: #1e293b;
-                    border-color: rgba(255,255,255,0.12);
+                    border-color: #475569;
                 }
-                body.dark-mode .customer-picker__empty > i {
-                    background: rgba(96,165,250,0.14);
-                }
-                body.dark-mode .customer-picker__empty strong { color: #f1f5f9; }
-                body.dark-mode .customer-picker__empty span { color: #94a3b8; }
+                body.dark-mode .customer-picker__empty strong { color: #f8fafc; }
+                body.dark-mode .customer-picker__empty span { color: #cbd5e1; }
                 body.dark-mode .customer-picker__footer {
-                    background: #161b22;
-                    border-top-color: rgba(255,255,255,0.06) !important;
+                    background: #131b2c;
+                    border-top-color: #334155 !important;
                 }
-                body.dark-mode .customer-picker__cancel { color: #94a3b8 !important; }
-                body.dark-mode .customer-picker__new-hint { color: #94a3b8; }
+                body.dark-mode .customer-picker__cancel {
+                    background: #1e293b !important;
+                    border-color: #475569 !important;
+                    color: #f1f5f9 !important;
+                }
+                body.dark-mode .customer-picker__new-hint { color: #cbd5e1; }
+                body.dark-mode .customer-picker__new-btn:disabled {
+                    background: #1e293b !important;
+                    border-color: #475569 !important;
+                    color: #cbd5e1 !important;
+                }
+
+                .customer-picker__row.is-kb-active {
+                    background: #eff6ff;
+                    border-color: #1d4ed8 !important;
+                    box-shadow: inset 4px 0 0 #1d4ed8;
+                }
+                body.dark-mode .customer-picker__row.is-kb-active {
+                    background: rgba(37, 99, 235, 0.25);
+                    border-color: #60a5fa !important;
+                    box-shadow: inset 4px 0 0 #60a5fa;
+                }
+
                 @media (max-width: 575.98px) {
-                    .customer-picker__search { grid-template-columns: 1fr; }
-                    .customer-picker__footer { flex-direction: column-reverse; align-items: stretch; }
+                    .customer-picker__search { grid-template-columns: 1fr; padding: 14px 16px; }
+                    .customer-picker__footer { flex-direction: column-reverse; align-items: stretch; padding: 12px 16px !important; }
                     .customer-picker__footer-right { justify-content: space-between; }
                     .customer-picker__new-hint { display: none; }
                     .customer-picker__new-btn { width: 100%; }
-                    .customer-picker__results { max-height: 45vh; }
-                    .customer-picker__cancel { text-align: center; }
+                    .customer-picker__row-pick span { display: none; }
                 }
             `}</style>
         </Modal>

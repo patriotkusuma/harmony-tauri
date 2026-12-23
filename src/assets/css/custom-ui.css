@@ -790,26 +790,31 @@ body.dark-mode .form-control-alternative:focus {
     transition: all 0.2s ease-in-out !important;
 }
 
-/* Fix for Datetime Input in Tauri/Webview2 */
+/* Fix for Date/DateTime/Time Input in Tauri/Webview2 */
 input[type="datetime-local"],
-input[type="date"] {
+input[type="date"],
+input[type="time"] {
     position: relative;
+    cursor: pointer;
 }
 
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-input[type="date"]::-webkit-calendar-picker-indicator {
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
     cursor: pointer;
     filter: invert(0.5);
     transition: filter 0.2s;
 }
 
 input[type="datetime-local"]:hover::-webkit-calendar-picker-indicator,
-input[type="date"]:hover::-webkit-calendar-picker-indicator {
+input[type="date"]:hover::-webkit-calendar-picker-indicator,
+input[type="time"]:hover::-webkit-calendar-picker-indicator {
     filter: invert(0.3);
 }
 
 body.dark-mode input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-body.dark-mode input[type="date"]::-webkit-calendar-picker-indicator {
+body.dark-mode input[type="date"]::-webkit-calendar-picker-indicator,
+body.dark-mode input[type="time"]::-webkit-calendar-picker-indicator {
     filter: invert(1);
 }
 

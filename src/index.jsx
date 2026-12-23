@@ -28,8 +28,10 @@ import Admin from "layouts/Admin";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MQTTRFIDProvider } from "hooks/useMQTTRFID";
 import FloatingRFIDStatus from "components/FloatingRFIDStatus";
+import GlobalDateTimePicker from "components/organisms/GlobalDateTimePicker";
 import { ToastContainer } from "react-toastify";
 import "assets/css/custom-ui.css";
+import "assets/css/ui-polish.css";
 import "react-toastify/dist/ReactToastify.css";
 import { isElectronRuntime } from "services/runtime";
 import { RawWebSocketProvider } from "services/RawWebSocketContext";
@@ -60,6 +62,7 @@ root.render(
       <RawWebSocketProvider>
         <Router>
           <FloatingRFIDStatus />
+          <GlobalDateTimePicker />
           <ToastContainer closeButton={true} />
           <Routes>
             <Route path="/admin/*" element={<Admin />} />

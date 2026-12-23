@@ -269,6 +269,19 @@ const AdminNavbar = (props) => {
       </Navbar>
 
       <style>{`
+        #navbar-main {
+          z-index: 1035 !important;
+          pointer-events: none;
+        }
+        #navbar-main a,
+        #navbar-main button,
+        #navbar-main .dropdown,
+        #navbar-main .dropdown-menu {
+          pointer-events: auto;
+        }
+        #navbar-main .dropdown-menu {
+          z-index: 1036;
+        }
         .bg-white-10 { background: rgba(255, 255, 255, 0.1) !important; }
         .font-weight-700 { font-weight: 700 !important; }
         .transition-all { transition: all 0.2s ease; }

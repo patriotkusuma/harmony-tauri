@@ -45,12 +45,12 @@
 
   /* Main content adjustment — mirrors --sb-width and .sb-collapsed in sidebar-new.css */
   .main-content {
-    margin-left: 260px;
+    margin-left: var(--sb-width, 224px);
     transition: margin-left 0.3s cubic-bezier(.4,0,.2,1);
   }
   
   .main-content-collapsed {
-    margin-left: 72px !important;
+    margin-left: var(--sb-collapsed-width, 68px) !important;
   }
 }
 

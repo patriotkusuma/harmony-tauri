@@ -1,6 +1,6 @@
 /* ================================================================
    Customer Insights — Molecule: CustomerInsightSummary
-   Panel ringkas untuk customer terpilih di kasir.
+   Panel ringkas riwayat pelanggan, jelas & mudah dibaca.
    ================================================================ */
 import React from 'react';
 import {
@@ -12,17 +12,18 @@ import {
 } from 'utils/customerInsights';
 
 const Stat = ({ value, label }) => (
-  <div style={{ textAlign: 'center', padding: '0 6px', minWidth: 0 }}>
+  <div style={{ textAlign: 'center', padding: '0 8px', minWidth: 0 }}>
     <div
       className="cust-insight__stat-value"
       style={{
-        fontSize: '0.98rem',
+        fontSize: '1.125rem',
         fontWeight: 800,
-        color: '#32325d',
-        lineHeight: 1.15,
+        color: '#0f172a',
+        lineHeight: 1.2,
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
+        fontVariantNumeric: 'tabular-nums',
       }}
     >
       {value}
@@ -30,12 +31,10 @@ const Stat = ({ value, label }) => (
     <div
       className="cust-insight__stat-label"
       style={{
-        fontSize: '0.62rem',
+        fontSize: '0.75rem',
         fontWeight: 700,
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
-        color: '#8898aa',
-        marginTop: 2,
+        color: '#475569',
+        marginTop: 3,
       }}
     >
       {label}
@@ -47,16 +46,16 @@ const ConfidenceDots = ({ level, color, label }) => (
   <span
     title={label}
     aria-label={label}
-    style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}
+    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
   >
     {[1, 2, 3].map((dot) => (
       <span
         key={dot}
         style={{
-          width: 5,
-          height: 5,
+          width: 7,
+          height: 7,
           borderRadius: '50%',
-          background: dot <= level ? color : 'rgba(136,152,170,0.28)',
+          background: dot <= level ? color : '#cbd5e1',
         }}
       />
     ))}
@@ -94,11 +93,10 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
     <div
       className={`cust-insight text-start ${className}`}
       style={{
-        border: '1px solid #e9ecef',
-        borderRadius: 14,
-        background: 'linear-gradient(180deg, #ffffff 0%, #f8f9fe 100%)',
-        padding: '11px 12px',
-        boxShadow: '0 2px 8px rgba(50,50,93,0.04)',
+        border: '1.5px solid #cbd5e1',
+        borderRadius: 12,
+        background: '#ffffff',
+        padding: '14px',
       }}
     >
       {/* Header */}
@@ -106,42 +104,39 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
         <span
           className="cust-insight__label"
           style={{
-            fontSize: '0.64rem',
+            fontSize: '0.8125rem',
             fontWeight: 800,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: '#8898aa',
+            color: '#1e293b',
             whiteSpace: 'nowrap',
           }}
         >
-          <i className="fas fa-chart-line me-1" />
+          <i className="fas fa-history me-2" aria-hidden="true" />
           Riwayat Pelanggan
         </span>
-        <span className="d-flex align-items-center" style={{ gap: 6 }}>
+        <span className="d-flex align-items-center" style={{ gap: 8 }}>
           {insights.is_dummy && (
             <span
               title="Data masih dummy / contoh"
               style={{
-                fontSize: '0.56rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
-                letterSpacing: '0.06em',
-                color: '#fb6340',
-                background: 'rgba(251,99,64,0.10)',
-                border: '1px solid rgba(251,99,64,0.22)',
+                color: '#9a3412',
+                background: '#ffedd5',
+                border: '1px solid #fb923c',
                 borderRadius: 20,
-                padding: '1px 6px',
+                padding: '1px 8px',
               }}
             >
-              CONTOH
+              Contoh
             </span>
           )}
           {!isNew && (
             <span
               className="d-inline-flex align-items-center"
-              style={{ gap: 4, fontSize: '0.6rem', fontWeight: 700, color: conf.color }}
+              style={{ gap: 6, fontSize: '0.75rem', fontWeight: 700, color: conf.color }}
             >
               <ConfidenceDots level={conf.level} color={conf.color} label={conf.label} />
-              <span className="cust-insight__conf-label" style={{ color: '#8898aa' }}>{conf.label}</span>
+              <span className="cust-insight__conf-label" style={{ color: '#475569' }}>{conf.label}</span>
             </span>
           )}
         </span>
@@ -149,11 +144,11 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
 
       {/* Isi */}
       {isNew ? (
-        <div className="d-flex align-items-center" style={{ gap: 10, marginTop: 10 }}>
+        <div className="d-flex align-items-center" style={{ gap: 12, marginTop: 12 }}>
           <div
             style={{
-              width: 38,
-              height: 38,
+              width: 42,
+              height: 42,
               borderRadius: '50%',
               background: PREFERENCE_META.SAMPEL_KECIL.bg,
               color: PREFERENCE_META.SAMPEL_KECIL.color,
@@ -161,27 +156,27 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
+              fontSize: '1.1rem',
             }}
           >
-            <i className="fas fa-seedling" />
+            <i className="fas fa-seedling" aria-hidden="true" />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div className="cust-insight__title" style={{ fontSize: '0.86rem', fontWeight: 800, color: '#32325d' }}>
+            <div className="cust-insight__title" style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
               Pelanggan baru
             </div>
-            <div className="cust-insight__sub" style={{ fontSize: '0.7rem', color: '#8898aa' }}>
-              Belum ada riwayat cuci di sini.
+            <div className="cust-insight__sub" style={{ fontSize: '0.875rem', color: '#475569' }}>
+              Belum ada riwayat cuci sebelumnya.
             </div>
           </div>
         </div>
       ) : (
         <>
-          {/* Preferensi layanan */}
-          <div className="d-flex align-items-center" style={{ gap: 10, marginTop: 10 }}>
+          <div className="d-flex align-items-center" style={{ gap: 12, marginTop: 12 }}>
             <div
               style={{
-                width: 38,
-                height: 38,
+                width: 42,
+                height: 42,
                 borderRadius: '50%',
                 background: pref.bg,
                 color: pref.color,
@@ -189,76 +184,76 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
+                fontSize: '1.1rem',
               }}
             >
-              <i className={pref.icon} />
+              <i className={pref.icon} aria-hidden="true" />
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div
                 className="cust-insight__title"
                 style={{
-                  fontSize: '0.86rem',
+                  fontSize: '1rem',
                   fontWeight: 800,
-                  color: '#32325d',
-                  lineHeight: 1.2,
+                  color: '#0f172a',
+                  lineHeight: 1.25,
                 }}
               >
                 {prefTitle}
               </div>
-              <div className="cust-insight__sub" style={{ fontSize: '0.7rem', color: '#8898aa', lineHeight: 1.3 }}>
+              <div className="cust-insight__sub" style={{ fontSize: '0.875rem', color: '#475569', lineHeight: 1.35 }}>
                 {prefSub}
               </div>
             </div>
           </div>
 
-          {/* Statistik singkat */}
           {!isCompact && (
             <div
               className="cust-insight__stats d-flex align-items-stretch"
               style={{
-                marginTop: 10,
-                background: '#fff',
-                border: '1px solid #eef0f5',
+                marginTop: 12,
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
                 borderRadius: 10,
-                padding: '7px 0',
+                padding: '10px 0',
               }}
             >
               <div style={{ flex: 1, minWidth: 0 }}>
-                <Stat value={insights.orders_total || 0} label="Sudah cuci" />
+                <Stat value={insights.orders_total || 0} label="Total cuci" />
               </div>
-              <div className="cust-insight__divider" style={{ width: 1, background: '#eef0f5', margin: '2px 0' }} />
+              <div className="cust-insight__divider" style={{ width: 1, background: '#cbd5e1', margin: '2px 0' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Stat value={insights.orders_90d || 0} label="3 bulan" />
               </div>
-              <div className="cust-insight__divider" style={{ width: 1, background: '#eef0f5', margin: '2px 0' }} />
+              <div className="cust-insight__divider" style={{ width: 1, background: '#cbd5e1', margin: '2px 0' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Stat value={formatCompactRupiah(insights.avg_order_value)} label="Rata-rata" />
               </div>
             </div>
           )}
 
-          {/* Tunggakan — selalu paling menonjol */}
           {hasDebt ? (
             <div
               className="cust-insight__debt-box d-flex align-items-start"
               style={{
-                marginTop: 9,
-                padding: '8px 10px',
+                marginTop: 12,
+                padding: '10px 12px',
                 borderRadius: 10,
-                background: 'rgba(245,54,92,0.07)',
-                border: '1px solid rgba(245,54,92,0.18)',
-                gap: 9,
+                background: '#fee2e2',
+                border: '1.5px solid #f87171',
+                gap: 10,
               }}
             >
               <i
                 className="fas fa-exclamation-triangle"
-                style={{ color: '#f5365c', fontSize: '0.85rem', marginTop: 1 }}
+                aria-hidden="true"
+                style={{ color: '#b91c1c', fontSize: '1rem', marginTop: 2 }}
               />
               <div style={{ minWidth: 0 }}>
-                <div className="cust-insight__debt-title" style={{ fontSize: '0.8rem', fontWeight: 800, color: '#f5365c', lineHeight: 1.2 }}>
+                <div className="cust-insight__debt-title" style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#7f1d1d', lineHeight: 1.25 }}>
                   Belum lunas {formatRupiah(insights.outstanding_amount)}
                 </div>
-                <div className="cust-insight__sub" style={{ fontSize: '0.68rem', color: '#8898aa', marginTop: 1 }}>
+                <div className="cust-insight__debt-sub" style={{ fontSize: '0.8125rem', color: '#991b1b', marginTop: 2, fontWeight: 600 }}>
                   {insights.unpaid_orders || 0} tagihan belum dibayar
                   {insights.oldest_unpaid_days > 0
                     ? ` · tertua ${insights.oldest_unpaid_days} hari`
@@ -269,25 +264,24 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
           ) : (
             <div
               className="cust-insight__paid d-flex align-items-center"
-              style={{ marginTop: 8, gap: 6, fontSize: '0.69rem', fontWeight: 700, color: '#2dce89' }}
+              style={{ marginTop: 10, gap: 7, fontSize: '0.875rem', fontWeight: 700, color: '#065f46' }}
             >
-              <i className="fas fa-check-circle" />
+              <i className="fas fa-check-circle" aria-hidden="true" />
               Semua tagihan lunas
             </div>
           )}
 
-          {/* Terakhir order */}
           <div
-            className="cust-insight__foot d-flex justify-content-between align-items-center"
-            style={{ marginTop: 7, fontSize: '0.66rem', color: '#8898aa' }}
+            className="cust-insight__foot d-flex justify-content-between align-items-center flex-wrap"
+            style={{ marginTop: 10, gap: 6, fontSize: '0.8125rem', color: '#475569', fontWeight: 600 }}
           >
             <span>
-              <i className="fas fa-clock me-1" />
+              <i className="fas fa-clock me-1" aria-hidden="true" />
               Terakhir cuci {formatDaysAgo(insights.days_since_last_order)}
             </span>
             {insights.orders_30d > 0 && (
-              <span className="cust-insight__foot-count" style={{ color: '#2dce89', fontWeight: 700 }}>
-                <i className="fas fa-bolt me-1" />
+              <span className="cust-insight__foot-count" style={{ color: '#065f46', fontWeight: 700 }}>
+                <i className="fas fa-bolt me-1" aria-hidden="true" />
                 {insights.orders_30d} kali bulan ini
               </span>
             )}
@@ -297,33 +291,33 @@ const CustomerInsightSummary = ({ insights, variant = 'checkout', className = ''
 
       <style>{`
         body.dark-mode .cust-insight {
-          background: linear-gradient(180deg, #1e293b 0%, #161b22 100%) !important;
-          border-color: rgba(255, 255, 255, .07) !important;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, .35) !important;
+          background: #1e293b !important;
+          border-color: #475569 !important;
         }
         body.dark-mode .cust-insight__label,
+        body.dark-mode .cust-insight__title,
+        body.dark-mode .cust-insight__stat-value {
+          color: #f8fafc !important;
+        }
         body.dark-mode .cust-insight__conf-label,
         body.dark-mode .cust-insight__stat-label,
         body.dark-mode .cust-insight__sub,
         body.dark-mode .cust-insight__foot {
-          color: #94a3b8 !important;
-        }
-        body.dark-mode .cust-insight__title,
-        body.dark-mode .cust-insight__stat-value {
-          color: #f1f5f9 !important;
+          color: #cbd5e1 !important;
         }
         body.dark-mode .cust-insight__stats {
           background: #0f172a !important;
-          border-color: rgba(255, 255, 255, .08) !important;
+          border-color: #475569 !important;
         }
-        body.dark-mode .cust-insight__divider { background: rgba(255, 255, 255, .08) !important; }
+        body.dark-mode .cust-insight__divider { background: #475569 !important; }
         body.dark-mode .cust-insight__debt-box {
-          background: rgba(245, 54, 92, .12) !important;
-          border-color: rgba(245, 54, 92, .28) !important;
+          background: rgba(185, 28, 28, .28) !important;
+          border-color: #ef4444 !important;
         }
-        body.dark-mode .cust-insight__debt-box i,
-        body.dark-mode .cust-insight__debt-title { color: #fb7185 !important; }
-        body.dark-mode .cust-insight__paid { color: #4ade80 !important; }
+        body.dark-mode .cust-insight__debt-box i { color: #fca5a5 !important; }
+        body.dark-mode .cust-insight__debt-title { color: #fee2e2 !important; }
+        body.dark-mode .cust-insight__debt-sub { color: #fecaca !important; }
+        body.dark-mode .cust-insight__paid,
         body.dark-mode .cust-insight__foot-count { color: #4ade80 !important; }
       `}</style>
     </div>

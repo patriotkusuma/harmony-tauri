@@ -1,357 +1,268 @@
-/* Order Status Overlay & Row Styling */
+/* ================================================================
+   Riwayat Transaksi — Status Styling
+   ----------------------------------------------------------------
+   Warna baris penuh untuk status akhir agar mudah dibedakan sekilas:
+   - diambil : biru navy (#1e3a5f) dengan teks putih kontras
+   - batal   : merah crimson (#b91c1c) dengan teks putih kontras
+   - cuci / setrika / selesai : permukaan terang + strip kiri 5px
+   ================================================================ */
 
-.order-row-batal {
-    background-color: #f5365c !important; /* Vibrant Argon Red */
-    transition: all 0.3s ease;
-    position: relative;
+.order-row-cuci td:first-child {
+  box-shadow: inset 5px 0 0 #2563eb;
 }
-
-.order-row-batal:hover {
-    background-color: #ec0c38 !important; /* Slightly deeper red for hover */
-}
-
-.order-row-batal td, 
-.order-row-batal th,
-.order-row-batal h4,
-.order-row-batal .text-dark,
-.order-row-batal strong,
-.order-row-batal span:not(.badge),
-.order-row-batal i:not(.fab):not(.fa-whatsapp),
-.order-row-batal .font-weight-bold.text-primary,
-.order-row-batal .text-success {
-    color: #ffffff !important;
-}
-
-.order-row-batal .text-muted {
-    color: rgba(255, 255, 255, 0.7) !important;
-}
-
-/* Specific adjustments for badges in dark red row */
-.order-row-batal .badge-pill {
-    background-color: rgba(255, 255, 255, 0.1) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    color: #ffffff !important;
-}
-
-.order-row-batal .badge-danger,
-.order-row-batal .badge-warning {
-    background-color: rgba(255, 255, 255, 0.2) !important;
-}
-
-.order-row-batal .badge i {
-    color: #ffffff !important;
-}
-
-.order-row-diambil {
-    background-color: #172b4d !important; /* Back to Dark Blue */
-    transition: all 0.3s ease;
-    border-left: 5px solid #5e72e4 !important;
-}
-
-.order-row-diambil:hover {
-    background-color: #0d1e3a !important;
-}
-
-.order-row-diambil td, 
-.order-row-diambil th,
-.order-row-diambil h4,
-.order-row-diambil .text-dark,
-.order-row-diambil strong,
-.order-row-diambil span:not(.badge),
-.order-row-diambil i:not(.fab):not(.fa-whatsapp),
-.order-row-diambil .font-weight-bold.text-primary,
-.order-row-diambil .text-success {
-    color: #ffffff !important;
-}
-
-.order-row-diambil .text-muted {
-    color: rgba(255, 255, 255, 0.7) !important;
-}
-
-/* Specific adjustments for badges in dark row */
-.order-row-diambil .badge-pill {
-    background-color: rgba(255, 255, 255, 0.1) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    color: #ffffff !important;
-}
-
-.order-row-diambil .badge-success,
-.order-row-diambil .badge-info,
-.order-row-diambil .badge-default {
-    background-color: rgba(255, 255, 255, 0.2) !important;
-}
-
-/* Ensure icons inside badges are white */
-.order-row-diambil .badge i {
-    color: #ffffff !important;
-}
-
-/* Status Button inside row */
-.order-row-diambil .bg-default,
-.order-row-batal .bg-danger {
-    background-color: rgba(255, 255, 255, 0.2) !important;
-    border: 1px solid rgba(255, 255, 255, 0.5) !important;
-    color: #ffffff !important;
-}
-
-/* Status Stamp Overlay */
-.status-stamp-container {
-    position: relative;
-    overflow: hidden;
-}
-
-.status-stamp {
-    position: absolute;
-    top: 50%;
-    right: 15%;
-    transform: translateY(-50%) rotate(-15deg);
-    font-size: 2.5rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    pointer-events: none;
-    opacity: 0.35; /* Increased opacity for better visibility */
-    z-index: 0;
-    border: 6px solid;
-    padding: 5px 20px;
-    border-radius: 12px;
-    letter-spacing: 3px;
-}
-
-.status-stamp-batal {
-    color: #f5365c;
-    border-color: #f5365c;
-    background-color: rgba(255, 255, 255, 0.2);
-}
-
-.status-stamp-diambil {
-    color: #ffffff;
-    border-color: #ffffff;
-    opacity: 0.15 !important;
-}
-
-.order-row-batal td, 
-.order-row-batal th,
-.order-row-diambil td,
-.order-row-diambil th {
-    position: relative;
-    z-index: 1; /* Content above stamp */
-}
-
-/* Base styles inherited from general rules above */
-.order-row-batal td, 
-.order-row-batal th {
-    vertical-align: middle;
-}
-
-.order-row-batal .font-weight-bold.text-primary {
-    color: #ffffff !important;
-    text-decoration: line-through;
-    opacity: 0.8;
-}
-
-/* Subtle Status Silhouettes */
 .order-row-cuci {
-    background-color: rgba(94, 114, 228, 0.04) !important;
-    border-left: 4px solid #5e72e4 !important;
+  background-color: #ffffff;
 }
 
+.order-row-setrika td:first-child {
+  box-shadow: inset 5px 0 0 #d97706;
+}
 .order-row-setrika {
-    background-color: rgba(251, 99, 64, 0.04) !important;
-    border-left: 4px solid #fb6340 !important;
+  background-color: #fffbeb;
 }
 
+.order-row-selesai td:first-child {
+  box-shadow: inset 5px 0 0 #059669;
+}
 .order-row-selesai {
-    background-color: rgba(45, 206, 137, 0.04) !important;
-    border-left: 4px solid #2dce89 !important;
+  background-color: #f0fdf4;
 }
 
-/* Row-based Status Icons */
-.row-status-icon {
-    position: absolute;
-    top: 4px;
-    left: 4px;
-    font-size: 0.65rem;
-    opacity: 0.4;
-    z-index: 1;
+/* Status Akhir: DIAMBIL (Biru Navy) */
+.order-row-diambil,
+.order-row-diambil td {
+  background-color: #1e3a5f !important;
+  color: #f8fafc !important;
+  border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+.order-row-diambil td:first-child {
+  box-shadow: inset 5px 0 0 #60a5fa;
+}
+.order-row-diambil:hover,
+.order-row-diambil:hover td {
+  background-color: #172e4c !important;
 }
 
-.order-row-cuci .row-status-icon { color: #5e72e4; }
-.order-row-setrika .row-status-icon { color: #fb6340; }
-.order-row-selesai .row-status-icon { color: #2dce89; }
-
-/* Responsive Compact Improvements for MD and below */
-@media (max-width: 991.98px) {
-    .sidebar-new ~ .main-content .table td,
-    .sidebar-new ~ .main-content .table th {
-        padding: 0.4rem 0.2rem !important;
-        font-size: 0.75rem !important;
-        letter-spacing: -0.2px;
-    }
-
-    /* Shrink the Pesanan column width */
-    .table .w-25 {
-        width: 15% !important;
-        min-width: 120px;
-    }
-
-    /* Stack buttons in Customer column */
-    .order-row-batal .btn-sm,
-    .order-row-diambil .btn-sm,
-    .table .btn-sm {
-        padding: 0.15rem 0.4rem !important;
-        font-size: 0.65rem !important;
-        margin-bottom: 2px !important;
-    }
-
-    /* Smaller Status badges in CheckStatus */
-    .order-row-batal h4, 
-    .order-row-diambil h4,
-    .table h4 {
-        padding: 0.25rem 0.5rem !important;
-        font-size: 0.75rem !important;
-        display: inline-block !important;
-        width: auto !important;
-    }
-
-    .status-stamp {
-        font-size: 1.2rem !important;
-        padding: 1px 8px !important;
-        right: 2% !important;
-        opacity: 0.2 !important;
-    }
-
-    /* Adjust Action Column width */
-    .table td:last-child {
-        width: 80px !important;
-        min-width: 80px !important;
-    }
-
-    /* Flex wrap for badges to prevent overflow */
-    .d-flex.flex-wrap {
-        gap: 2px !important;
-    }
-
-    .badge-pill {
-        margin: 1px !important;
-        padding: 0.15rem 0.35rem !important;
-    }
-
-    /* Compact icons */
-    .table i {
-        margin-right: 2px !important;
-    }
-
-    /* Force table to fit */
-    .table-responsive {
-        margin-bottom: 0 !important;
-        overflow-x: hidden !important; /* Try to fit content */
-    }
+/* Status Akhir: BATAL (Merah Crimson) */
+.order-row-batal,
+.order-row-batal td {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+  border-bottom-color: rgba(255, 255, 255, 0.18) !important;
+}
+.order-row-batal td:first-child {
+  box-shadow: inset 5px 0 0 #fca5a5;
+}
+.order-row-batal:hover,
+.order-row-batal:hover td {
+  background-color: #991b1b !important;
 }
 
-/* Modal Themes */
-.modal-theme-batal .modal-content,
-.modal-theme-batal .glass-modal-content {
-    background: #f5365c !important; /* Vibrant Red */
-    color: #ffffff !important;
-    border: none !important;
+/* Teks & elemen di dalam baris gelap (diambil & batal) */
+.order-row-diambil .rw-td-num,
+.order-row-diambil .rw-item-line,
+.order-row-diambil .rw-item-more,
+.order-row-diambil .rw-cust__note,
+.order-row-diambil .rw-dates,
+.order-row-diambil .rw-dates span,
+.order-row-batal .rw-td-num,
+.order-row-batal .rw-item-line,
+.order-row-batal .rw-item-more,
+.order-row-batal .rw-cust__note,
+.order-row-batal .rw-dates,
+.order-row-batal .rw-dates span {
+  color: rgba(255, 255, 255, 0.86) !important;
 }
 
-.modal-theme-batal .modal-header {
-    background: #f5365c !important;
-    border-bottom: none !important;
-    color: #ffffff !important;
+.order-row-diambil .rw-cust__name,
+.order-row-diambil .rw-total,
+.order-row-batal .rw-cust__name,
+.order-row-batal .rw-total {
+  color: #ffffff !important;
 }
 
-.modal-theme-batal .modal-footer {
-    border-top: none !important;
-    background: rgba(0, 0, 0, 0.1) !important;
+.order-row-diambil .rw-kode-btn,
+.order-row-batal .rw-kode-btn {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  color: #ffffff !important;
+}
+.order-row-diambil .rw-kode-btn:hover,
+.order-row-batal .rw-kode-btn:hover {
+  background: rgba(255, 255, 255, 0.26) !important;
+}
+.order-row-batal .riwayat-kode {
+  text-decoration: line-through;
 }
 
-.modal-theme-batal .modal-title,
-.modal-theme-batal .close,
-.modal-theme-batal p,
-.modal-theme-batal h4,
-.modal-theme-batal span,
-.modal-theme-batal div:not(.badge),
-.modal-theme-batal .text-success-light,
-.modal-theme-batal .text-warning-light,
-.modal-theme-batal .opacity-6,
-.modal-theme-batal .text-white-50 {
-    color: #ffffff !important;
-    opacity: 1 !important;
+.order-row-diambil .rw-tag-antar,
+.order-row-batal .rw-tag-antar {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
 }
 
-.modal-theme-diambil .modal-content,
-.modal-theme-diambil .glass-modal-content {
-    background: #172b4d !important; /* Solid Dark Blue */
-    color: #ffffff !important;
-    border: none !important;
+.order-row-diambil .rw-wa-btn,
+.order-row-batal .rw-wa-btn {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  color: #ffffff !important;
+}
+.order-row-diambil .rw-wa-btn i {
+  color: #4ade80 !important;
+}
+.order-row-batal .rw-wa-btn i {
+  color: #bbf7d0 !important;
 }
 
-.modal-theme-diambil .modal-header {
-    background: #172b4d !important;
-    border-bottom: none !important;
-    color: #ffffff !important;
+.order-row-diambil .riwayat-badge,
+.order-row-batal .riwayat-badge {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  color: #ffffff !important;
 }
 
-.modal-theme-diambil .modal-footer {
-    border-top: none !important;
-    background: rgba(0, 0, 0, 0.2) !important;
+.order-row-diambil .rw-act-btn:not(.rw-act-btn--primary),
+.order-row-batal .rw-act-btn:not(.rw-act-btn--primary) {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  color: #ffffff !important;
+}
+.order-row-diambil .rw-act-btn:not(.rw-act-btn--primary):hover,
+.order-row-batal .rw-act-btn:not(.rw-act-btn--primary):hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+.order-row-diambil .rw-act-btn--primary,
+.order-row-batal .rw-act-btn--primary {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0f172a !important;
+}
+.order-row-batal .rw-act-btn--primary {
+  color: #991b1b !important;
 }
 
-.modal-theme-diambil .modal-title,
-.modal-theme-diambil .close,
-.modal-theme-diambil p,
-.modal-theme-diambil h4,
-.modal-theme-diambil span,
-.modal-theme-diambil div,
-.modal-theme-diambil h1,
-.modal-theme-diambil h2,
-.modal-theme-diambil h3,
-.modal-theme-diambil h5,
-.modal-theme-diambil h6,
-.modal-theme-diambil .text-success-light,
-.modal-theme-diambil .text-warning-light,
-.modal-theme-diambil .opacity-6,
-.modal-theme-diambil .text-white-50,
-.modal-theme-diambil .font-weight-bold {
-    color: #ffffff !important;
-    opacity: 1 !important;
+/* Hover untuk baris aktif */
+.riwayat-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+.riwayat-table tbody tr.order-row-cuci:hover,
+.riwayat-table tbody tr.order-row-setrika:hover,
+.riwayat-table tbody tr.order-row-selesai:hover {
+  background-color: #eff6ff !important;
 }
 
-/* Force all descendants of themed modal body to be white unless they are badges or buttons */
-.modal-theme-batal .modal-body *,
-.modal-theme-diambil .modal-body *:not(.badge):not(.btn) {
-    color: #ffffff !important;
+/* Dark mode baris aktif */
+body.dark-mode .order-row-cuci { background-color: #131b2c; }
+body.dark-mode .order-row-setrika { background-color: rgba(217, 119, 6, 0.1); }
+body.dark-mode .order-row-selesai { background-color: rgba(5, 150, 105, 0.1); }
+body.dark-mode .riwayat-table tbody tr.order-row-cuci:hover,
+body.dark-mode .riwayat-table tbody tr.order-row-setrika:hover,
+body.dark-mode .riwayat-table tbody tr.order-row-selesai:hover {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+}
+body.dark-mode .order-row-diambil,
+body.dark-mode .order-row-diambil td {
+  background-color: #172b4d !important;
+}
+body.dark-mode .order-row-batal,
+body.dark-mode .order-row-batal td {
+  background-color: #991b1b !important;
 }
 
-/* Specific fix for RupiahFormatter and inner texts */
-.modal-theme-batal .modal-body div, 
-.modal-theme-diambil .modal-body div {
-    color: #ffffff !important;
+/* Badge Status & Pembayaran — ukuran lebih ringkas & tetap tegas */
+.riwayat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid transparent;
 }
 
-/* Shared Modal Element Adjustments */
-.modal-theme-batal .bg-white-10,
-.modal-theme-diambil .bg-white-10 {
-    background: rgba(255, 255, 255, 0.15) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    box-shadow: none !important;
+.riwayat-badge--cuci {
+  background: #dbeafe;
+  color: #1e3a8a;
+  border-color: #93c5fd;
+}
+.riwayat-badge--setrika {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.riwayat-badge--selesai,
+.riwayat-badge--lunas {
+  background: #d1fae5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+.riwayat-badge--diambil {
+  background: #1e3a5f;
+  color: #ffffff;
+  border-color: #1e3a5f;
+}
+.riwayat-badge--batal {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+.riwayat-badge--belum {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.riwayat-badge--wa-ok {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #7dd3fc;
+}
+.riwayat-badge--wa-pending {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+.riwayat-badge--wa-err {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fdba74;
 }
 
-.modal-theme-batal .border-bottom-white-05,
-.modal-theme-diambil .border-bottom-white-05 {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+body.dark-mode .riwayat-badge--cuci {
+  background: rgba(37, 99, 235, 0.28);
+  color: #dbeafe;
+  border-color: #60a5fa;
 }
-
-.modal-theme-batal .btn-secondary,
-.modal-theme-diambil .btn-secondary {
-    background-color: rgba(255, 255, 255, 0.2) !important;
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
-    color: #ffffff !important;
+body.dark-mode .riwayat-badge--setrika {
+  background: rgba(217, 119, 6, 0.28);
+  color: #fef3c7;
+  border-color: #fbbf24;
 }
-
-.modal-theme-batal .btn-secondary:hover,
-.modal-theme-diambil .btn-secondary:hover {
-    background-color: rgba(255, 255, 255, 0.3) !important;
+body.dark-mode .riwayat-badge--selesai,
+body.dark-mode .riwayat-badge--lunas {
+  background: rgba(5, 150, 105, 0.28);
+  color: #d1fae5;
+  border-color: #34d399;
+}
+body.dark-mode .riwayat-badge--wa-pending {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+body.dark-mode .riwayat-badge--belum {
+  background: rgba(185, 28, 28, 0.28);
+  color: #fee2e2;
+  border-color: #f87171;
+}
+body.dark-mode .riwayat-badge--wa-ok {
+  background: rgba(2, 132, 199, 0.28);
+  color: #e0f2fe;
+  border-color: #38bdf8;
+}
+body.dark-mode .riwayat-badge--wa-err {
+  background: rgba(194, 65, 12, 0.28);
+  color: #ffedd5;
+  border-color: #fb923c;
 }

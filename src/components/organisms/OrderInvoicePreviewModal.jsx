@@ -1,71 +1,83 @@
 import React, { useRef } from "react";
-import { Modal, ModalBody, ModalFooter, Button, Row, Col } from "reactstrap";
-import dayjs from 'dayjs';
+import { Modal, ModalBody, ModalFooter, Row, Col } from "reactstrap";
+import dayjs from "dayjs";
+import QRCode from "react-qr-code";
 import RupiahFormater from "utils/RupiahFormater";
 import { ringkasanStruk, qrValueStruk } from "utils/struk";
 import { useOrder } from "hooks/useOrder";
-import QRCode from "react-qr-code";
 
 const OrderInvoicePreviewModal = () => {
-  const { 
-    isInvoicePreviewOpen, 
-    toggleInvoicePreviewModal, 
-    selectedOrder, 
-    printStrukCustomer 
+  const {
+    isInvoicePreviewOpen,
+    toggleInvoicePreviewModal,
+    selectedOrder,
+    printStrukCustomer,
   } = useOrder();
-  
+
   const componentRef = useRef();
 
   if (!selectedOrder) return null;
 
   const publicLink = `https://harmonylaundry.my.id/display/order/${selectedOrder.kode_pesan}`;
-
-  // Satu sumber kebenaran: angka di sini identik dengan yang dicetak printer.
   const { subTotal, pembulatan, total } = ringkasanStruk(selectedOrder);
   const qrValue = qrValueStruk(selectedOrder);
+  const details = Array.isArray(selectedOrder.detail_pesanans)
+    ? selectedOrder.detail_pesanans
+    : [];
 
   return (
     <Modal
-      className="modal-dialog-centered"
+      centered
       isOpen={isInvoicePreviewOpen}
       toggle={() => toggleInvoicePreviewModal(null)}
       size="md"
+      contentClassName="rw-nota-modal"
     >
-      <div className="modal-header border-0 pb-0">
-        <h5 className="modal-title font-weight-bold">Preview Nota</h5>
+      <div className="rw-nota__head">
+        <div>
+          <h4>Pratinjau Nota</h4>
+          <p>Tampilan sama dengan hasil cetak struk customer.</p>
+        </div>
         <button
-          aria-label="Close"
-          className="btn-close"
+          type="button"
+          className="rw-nota__close"
           onClick={() => toggleInvoicePreviewModal(null)}
+          aria-label="Tutup pratinjau nota"
         >
-          <span aria-hidden={true}>×</span>
+          <i className="fas fa-times" aria-hidden="true" />
+          <span>Tutup</span>
         </button>
       </div>
-      <ModalBody>
-        <div 
-          className="receipt-preview shadow-sm mx-auto p-4" 
+
+      <ModalBody className="rw-nota__body">
+        <div
+          className="receipt-preview shadow-sm mx-auto p-4"
           ref={componentRef}
           style={{ maxWidth: "400px", fontFamily: "'Courier New', Courier, monospace" }}
         >
-          {/* Header */}
           <div className="text-center mb-3">
             <h3 className="mb-0 fw-bold">HARMONY LAUNDRY</h3>
-            <p className="small mb-0">{selectedOrder.outlet?.nama || "Outlet Utama"}</p>
-            <p className="text-xs mb-0">{selectedOrder.outlet?.alamat || "Kebumen, Jawa Tengah"}</p>
+            <p className="mb-0" style={{ fontSize: "0.875rem" }}>
+              {selectedOrder.outlet?.nama || "Outlet Utama"}
+            </p>
+            <p className="mb-0" style={{ fontSize: "0.8125rem" }}>
+              {selectedOrder.outlet?.alamat || "Kebumen, Jawa Tengah"}
+            </p>
             <div className="my-2 border-top border-bottom py-1" style={{ borderStyle: "dashed" }}>
-              <span className="font-weight-bold">NOTA: {selectedOrder.kode_pesan}</span>
+              <span className="fw-bold" style={{ fontSize: "0.875rem" }}>
+                NOTA: {selectedOrder.kode_pesan}
+              </span>
             </div>
           </div>
 
-          {/* Info */}
-          <div className="mb-3 text-xs">
+          <div className="mb-3" style={{ fontSize: "0.8125rem" }}>
             <Row className="mb-1">
-              <Col xs="4">Customer</Col>
-              <Col xs="8">: <span className="fw-bold">{selectedOrder.customer.nama}</span></Col>
+              <Col xs="4">Pelanggan</Col>
+              <Col xs="8">: <span className="fw-bold">{selectedOrder.customer?.nama || "—"}</span></Col>
             </Row>
             <Row className="mb-1">
               <Col xs="4">Telepon</Col>
-              <Col xs="8">: {selectedOrder.customer.telpon}</Col>
+              <Col xs="8">: {selectedOrder.customer?.telpon || "—"}</Col>
             </Row>
             <Row className="mb-1">
               <Col xs="4">Tanggal</Col>
@@ -77,27 +89,25 @@ const OrderInvoicePreviewModal = () => {
             </Row>
           </div>
 
-          <div className="border-top mb-2" style={{ borderStyle: "dashed" }}></div>
+          <div className="border-top mb-2" style={{ borderStyle: "dashed" }} />
 
-          {/* Items */}
-          <div className="receipt-items mb-3 text-sm">
-            {selectedOrder.detail_pesanans.map((d, i) => (
+          <div className="receipt-items mb-3" style={{ fontSize: "0.875rem" }}>
+            {details.map((d, i) => (
               <div key={i} className="mb-2">
-                <div className="d-flex justify-content-between font-weight-bold">
-                  <span>{d.jenis_cuci.nama}</span>
+                <div className="d-flex justify-content-between fw-bold">
+                  <span>{d.jenis_cuci?.nama || "Layanan"}</span>
                   <span><RupiahFormater value={d.total_harga} /></span>
                 </div>
-                <div className="text-xs opacity-7 ms-2">
-                  {d.qty} x <RupiahFormater value={d.harga} />
+                <div className="ms-2" style={{ fontSize: "0.8125rem" }}>
+                  {d.qty} × <RupiahFormater value={d.harga} />
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="border-top mb-2" style={{ borderStyle: "dashed" }}></div>
+          <div className="border-top mb-2" style={{ borderStyle: "dashed" }} />
 
-          {/* Total — urutan & label sama dengan struk tercetak */}
-          <div className="text-xs mb-1">
+          <div className="mb-1" style={{ fontSize: "0.8125rem" }}>
             <div className="d-flex justify-content-between">
               <span>Sub Total</span>
               <span><RupiahFormater value={subTotal} /></span>
@@ -108,71 +118,157 @@ const OrderInvoicePreviewModal = () => {
             </div>
           </div>
 
-          <div className="border-top mb-2" style={{ borderStyle: "dashed" }}></div>
+          <div className="border-top mb-2" style={{ borderStyle: "dashed" }} />
 
-          <div className="d-flex justify-content-between h5 font-weight-bold mb-3">
+          <div className="d-flex justify-content-between h5 fw-bold mb-3">
             <span>TOTAL</span>
             <span><RupiahFormater value={total} /></span>
           </div>
 
-          {/* Footer / QR — isi QR = kode pesanan, sama seperti yang dicetak */}
           <div className="text-center mt-4">
             <div className="mb-2 d-flex justify-content-center">
-              <div style={{ background: 'white', padding: '8px', border: '1px solid #eee' }}>
-                <QRCode value={qrValue} size={80} />
+              <div style={{ background: "white", padding: "8px", border: "1px solid #d1d5db" }}>
+                <QRCode value={qrValue} size={90} />
               </div>
             </div>
-            <p className="text-xs fw-bold mb-1">{selectedOrder.kode_pesan}</p>
-            <p className="text-xs mb-1">Scan untuk cek pesanan</p>
-            <p className="text-xs fw-bold mb-0">Terima Kasih</p>
+            <p className="fw-bold mb-1" style={{ fontSize: "0.8125rem" }}>{selectedOrder.kode_pesan}</p>
+            <p className="mb-1" style={{ fontSize: "0.8125rem" }}>Scan untuk cek pesanan</p>
+            <p className="fw-bold mb-0" style={{ fontSize: "0.8125rem" }}>Terima Kasih</p>
           </div>
         </div>
       </ModalBody>
-      <ModalFooter className="justify-content-between">
-        <Button 
-          color="primary" 
-          outline 
-          size="sm"
-          onClick={() => window.open(publicLink, '_blank')}
+
+      <ModalFooter className="rw-nota__footer">
+        <button
+          type="button"
+          className="rw-nota__btn"
+          onClick={() => window.open(publicLink, "_blank")}
         >
-          <i className="fas fa-external-link-alt me-1" />
-          Link Publik
-        </Button>
-        <div className="d-flex gap-2">
-          <Button color="success" size="sm" onClick={() => printStrukCustomer(selectedOrder)}>
-            <i className="fas fa-print me-1" />
-            Cetak
-          </Button>
-          <Button color="secondary" size="sm" onClick={() => toggleInvoicePreviewModal(null)}>
+          <i className="fas fa-external-link-alt" aria-hidden="true" />
+          <span>Link Publik</span>
+        </button>
+
+        <div className="d-flex" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="rw-nota__btn rw-nota__btn--primary"
+            onClick={() => printStrukCustomer(selectedOrder)}
+          >
+            <i className="fas fa-print" aria-hidden="true" />
+            <span>Cetak Struk</span>
+          </button>
+          <button
+            type="button"
+            className="rw-nota__btn"
+            onClick={() => toggleInvoicePreviewModal(null)}
+          >
             Tutup
-          </Button>
+          </button>
         </div>
       </ModalFooter>
 
       <style>{`
-        /* Pratinjau struk sengaja tetap "kertas putih" di tema terang
-           maupun gelap, karena tujuannya meniru hasil cetak thermal.
-           Karena itu warna teks di-set eksplisit, tidak ikut tema. */
+        .rw-nota-modal {
+          border: 0 !important;
+          border-radius: 16px !important;
+          overflow: hidden;
+        }
+        .rw-nota__head {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 16px 20px;
+          border-bottom: 1.5px solid #cbd5e1;
+          background: #ffffff;
+        }
+        .rw-nota__head h4 {
+          margin: 0;
+          font-size: 1.1875rem;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .rw-nota__head p {
+          margin: 2px 0 0;
+          font-size: 0.875rem;
+          color: #475569;
+        }
+        .rw-nota__close {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          height: 38px;
+          padding: 0 12px;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 9px;
+          background: #f8fafc;
+          color: #0f172a;
+          font-size: 0.875rem;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .rw-nota__body {
+          background: #e2e8f0;
+          padding: 18px !important;
+        }
+        /* Pratinjau struk tetap kertas putih di light & dark mode */
         .receipt-preview {
-          background-color: #fdfdfd !important;
-          color: #333 !important;
-          border-radius: 2px;
+          background-color: #ffffff !important;
+          color: #111827 !important;
+          border: 1px solid #cbd5e1;
+          border-radius: 6px;
         }
         .receipt-preview,
         .receipt-preview * {
-          color: #333 !important;
+          color: #111827 !important;
         }
-        .receipt-preview .receipt-muted {
-          color: #6b7280 !important;
+        .rw-nota__footer {
+          display: flex;
+          justify-content: space-between;
+          padding: 14px 20px !important;
+          border-top: 1.5px solid #cbd5e1 !important;
+          background: #ffffff;
         }
-        .border-bottom-white-05 {
-          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        .rw-nota__btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          height: 42px;
+          padding: 0 16px;
+          border-radius: 10px;
+          border: 1.5px solid #94a3b8;
+          background: #ffffff;
+          color: #0f172a;
+          font-size: 0.875rem;
+          font-weight: 800;
+          cursor: pointer;
         }
-        .text-xs { font-size: 0.75rem; }
-        .text-sm { font-size: 0.85rem; }
-        .fw-bold { font-weight: 700; }
-        .font-weight-bold { font-weight: 700; }
-        .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06); }
+        .rw-nota__btn--primary {
+          background: #047857;
+          border-color: #047857;
+          color: #ffffff;
+        }
+        .rw-nota__btn--primary:hover { background: #065f46; }
+
+        body.dark-mode .rw-nota__head,
+        body.dark-mode .rw-nota__footer {
+          background: #131b2c;
+          border-color: #334155 !important;
+        }
+        body.dark-mode .rw-nota__head h4 { color: #f8fafc; }
+        body.dark-mode .rw-nota__head p { color: #cbd5e1; }
+        body.dark-mode .rw-nota__body { background: #0f172a; }
+        body.dark-mode .rw-nota__close,
+        body.dark-mode .rw-nota__btn {
+          background: #1e293b;
+          border-color: #475569;
+          color: #f1f5f9;
+        }
+        body.dark-mode .rw-nota__btn--primary {
+          background: #047857;
+          border-color: #047857;
+          color: #ffffff;
+        }
       `}</style>
     </Modal>
   );

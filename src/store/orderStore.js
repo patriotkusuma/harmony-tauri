@@ -20,6 +20,7 @@ export const useOrderStore = create(
       isDetailModalOpen: false,
       isScannerModalOpen: false,
       isInvoicePreviewOpen: false,
+      sendingWaKeys: {},
 
       // Actions
       setViewMode: (mode) => set((state) => {
@@ -52,6 +53,13 @@ export const useOrderStore = create(
         selectedOrder: order !== null ? order : state.selectedOrder,
         isInvoicePreviewOpen: !state.isInvoicePreviewOpen
       })),
+
+      setWaSending: (key, active) => set((state) => {
+        const next = { ...state.sendingWaKeys };
+        if (active) next[key] = true;
+        else delete next[key];
+        return { sendingWaKeys: next };
+      }),
     }),
     {
       name: 'order-storage', // name of the item in the storage (must be unique)

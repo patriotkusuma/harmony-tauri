@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import dayjs from 'dayjs';
 import axios from 'services/axios-instance';
 import { toast } from 'react-toastify';
@@ -53,6 +53,8 @@ export const useOrderManagement = () => {
     const [antar, setAntar] = useState(0);
     const [gabungBill, setGabungBill] = useState(true);
     const [keterangan, setKeterangan] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const isSubmittingRef = useRef(false);
 
     const handlePrintNama = useCallback(async () => {
         if (!desktopBridge.hasNativePrint()) {
@@ -89,6 +91,9 @@ export const useOrderManagement = () => {
     }, [headers]);
 
     const submitOrder = useCallback(async () => {
+        if (isSubmittingRef.current) return;
+        isSubmittingRef.current = true;
+        setIsSubmitting(true);
         const loadingToast = toast.loading("Sedang memproses pesanan...");
         try {
             const res = await axios.post('api/pesanan/create-pesanan', {
@@ -166,6 +171,9 @@ export const useOrderManagement = () => {
                 isLoading: false,
                 autoClose: 3000
             });
+        } finally {
+            isSubmittingRef.current = false;
+            setIsSubmitting(false);
         }
     }, [idPelanggan, orderCode, nama, telpon, isLunas, subTotal, valueBayar, tipeBayar, antar, gabungBill, keterangan, headers, resetCartLocal, resetCustomer]);
 
@@ -183,13 +191,34 @@ export const useOrderManagement = () => {
 
     // Hotkeys mapping (stable handlers)
     const hotkeyMap = useMemo(() => ({
-        openCustomerModal: { keyCode: 113, handler: () => setIsCustomerModalOpen(true) },           // F2
-        printLastOrder:    { keyCode: 114, handler: fetchAndPrintLastOrder, preventDefault: true }, // F3
-        rfidAttachModal:   { keyCode: 115, handler: () => setIsRFIDAttachOpen(true), preventDefault: true }, // F4
-        printNama:         { keyCode: 116, handler: handlePrintNama, preventDefault: true },         // F5
-        submitOrderHotkey: { keyCode: 119, handler: () => {                                          // F8
+        openCustomerModal: { keyCode: 113, handler: () => setIsCustomerModalOpen(true), preventDefault: true }, // F2
+        printLastOrder:    { keyCode: 114, handler: fetchAndPrintLastOrder, preventDefault: true },              // F3
+        rfidAttachModal:   { keyCode: 115, handler: () => setIsRFIDAttachOpen(true), preventDefault: true },    // F4
+        printNama:         { keyCode: 116, handler: handlePrintNama, preventDefault: true },                      // F5
+        toggleAntar:       { keyCode: 117, handler: () => {                                                       // F6
+            setAntar((prev) => {
+                const next = prev === 1 ? 0 : 1;
+                toast.info(next === 1 ? "Antar / Jemput diaktifkan" : "Antar / Jemput dimatikan", { autoClose: 1200 });
+                return next;
+            });
+        }, preventDefault: true },
+        togglePayMode:     { keyCode: 118, handler: () => {                                                       // F7
+            setIsLunas((prev) => {
+                const next = !prev;
+                toast.info(next ? "Mode: Bayar Sekarang" : "Mode: Bayar Nanti", { autoClose: 1200 });
+                return next;
+            });
+        }, preventDefault: true },
+        submitOrderHotkey: { keyCode: 119, handler: () => {                                                       // F8
+            if (isSubmittingRef.current) return;
+            if (isCustomerModalOpen || isPaymentModalOpen || isRFIDAttachOpen) return;
+            if (document.querySelector(".swal2-container")) return;
             if (nama && cartItems && Object.keys(cartItems).length > 0) {
                 handleOrderSubmission();
+            } else if (!nama) {
+                toast.info("Pilih pelanggan dulu (F2).", { autoClose: 1600 });
+            } else {
+                toast.info("Pilih paket cucian dulu.", { autoClose: 1600 });
             }
         }, preventDefault: true },
         closeModals: { keyCode: 27, handler: () => {
@@ -197,7 +226,7 @@ export const useOrderManagement = () => {
             setIsPaymentModalOpen(false);
             setIsRFIDAttachOpen(false);
         }}, // Escape
-    }), [fetchAndPrintLastOrder, handlePrintNama]);
+    }), [fetchAndPrintLastOrder, handlePrintNama, nama, cartItems, handleOrderSubmission, isCustomerModalOpen, isPaymentModalOpen, isRFIDAttachOpen]);
 
     useHotkeys(hotkeyMap);
 
@@ -235,7 +264,8 @@ export const useOrderManagement = () => {
         keterangan,
         setKeterangan,
         kode_pesan: orderCode,
-        isOrderButtonDisabled,
+        isSubmitting,
+        isOrderButtonDisabled: isOrderButtonDisabled || isSubmitting,
         addCart,
         updateCart,
         removeOneCart,
@@ -256,7 +286,7 @@ export const useOrderManagement = () => {
     }), [
         cartItems, estimasi, subTotal, category, nama, telpon, pelanggan, 
         idPelanggan, customerInsights, isSearchingCustomers, isLunas, isCustomerModalOpen, isPaymentModalOpen, 
-        isRFIDAttachOpen, valueBayar, tipeBayar, antar, gabungBill, keterangan, orderCode, isOrderButtonDisabled,
+        isRFIDAttachOpen, valueBayar, tipeBayar, antar, gabungBill, keterangan, orderCode, isSubmitting, isOrderButtonDisabled,
         addCart, updateCart, removeOneCart, clearCart, searchCategory,
         searchCustomers, selectCustomer, selectNewCustomer, resetCustomer, handlePrintNama, fetchAndPrintLastOrder,
         submitOrder, handleOrderSubmission, toggleCustomerModal, togglePaymentModal,

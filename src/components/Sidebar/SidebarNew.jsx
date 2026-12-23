@@ -5,6 +5,7 @@ import { PropTypes } from "prop-types";
 import axios from "../../services/axios-instance";
 import Cookies from "js-cookie";
 import SidebarNavSection from "components/molecules/sidebar/SidebarNavSection";
+import HarmonySmallLogo from "assets/img/icons/common/logoku.svg";
 import "../../assets/css/sidebar-new.css";
 import routes from "../../routes";
 
@@ -93,12 +94,18 @@ const SidebarNew = ({ logo, user, token, isCollapsed, toggleSidebar, mobileOpen,
           <i className="fas fa-times" />
         </button>
 
-        <Link to="/admin/dashboard" className="sb-brand" onClick={closeMobile}>
-          {logo && <img src={logo.imgSrc} alt={logo.imgAlt} />}
+        <Link to="/admin/dashboard" className="sb-brand" onClick={closeMobile} title={isCollapsed ? "Harmony Laundry" : undefined}>
+          {logo && (
+            <img
+              src={isCollapsed ? (logo.imgCollapsedSrc || HarmonySmallLogo) : logo.imgSrc}
+              alt={logo.imgAlt}
+              className={isCollapsed ? "sb-brand-img-sm" : "sb-brand-img"}
+            />
+          )}
         </Link>
 
         <div className="sb-scroll">
-          <Link to="/pesanan" className="sb-pos-btn" onClick={closeMobile} style={{ marginTop: "1rem" }}>
+          <Link to="/pesanan" className="sb-pos-btn" onClick={closeMobile} title={isCollapsed ? "Buka Kasir POS" : undefined}>
             <i className="fas fa-shopping-basket" />
             <span className="sb-pos-label">Buka Kasir POS</span>
           </Link>
@@ -125,50 +132,31 @@ const SidebarNew = ({ logo, user, token, isCollapsed, toggleSidebar, mobileOpen,
           />
         </div>
 
-        <div style={{ borderTop: "1px solid var(--sb-border)", padding: "0.75rem 1rem", display: "flex", gap: "0.5rem", flexShrink: 0 }}>
+        <div className="sb-footer">
           <button
+            type="button"
             onClick={toggleSidebar}
-            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            className="d-none d-md-flex"
-            style={{
-              flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-              gap: "0.5rem", height: "38px", borderRadius: "8px", border: "1px solid var(--sb-border)",
-              background: "transparent", cursor: "pointer", color: "var(--sb-text)", fontSize: "0.8rem",
-              fontWeight: 600, transition: "background 0.15s"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(0,0,0,0.04)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+            title={isCollapsed ? "Perluas Sidebar" : "Ciutkan Sidebar"}
+            className="sb-footer-btn sb-footer-btn--expand d-none d-md-flex"
           >
             <i className={`fas fa-${isCollapsed ? "angles-right" : "angles-left"}`} />
             {!isCollapsed && <span>Ciutkan</span>}
           </button>
 
           <button
+            type="button"
             onClick={() => setIsDark(!isDark)}
-            title={isDark ? "Light Mode" : "Dark Mode"}
-            style={{
-              width: "38px", height: "38px", borderRadius: "8px", border: "1px solid var(--sb-border)",
-              background: "transparent", cursor: "pointer", color: isDark ? "#f59e0b" : "var(--sb-text)",
-              fontSize: "1rem", display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background 0.15s, color 0.15s"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(0,0,0,0.04)"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+            title={isDark ? "Mode Terang" : "Mode Gelap"}
+            className={`sb-footer-btn sb-footer-btn--dark${isDark ? " is-dark" : ""}`}
           >
             <i className={`fas ${isDark ? "fa-sun" : "fa-moon"}`} />
           </button>
 
           <button
+            type="button"
             onClick={logout}
             title="Logout"
-            style={{
-              width: "38px", height: "38px", borderRadius: "8px", border: "1px solid rgba(245,54,92,0.3)",
-              background: "rgba(245,54,92,0.07)", cursor: "pointer", color: "#f5365c",
-              fontSize: "1rem", display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background 0.15s"
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(245,54,92,0.15)"}
-            onMouseLeave={e => e.currentTarget.style.background = "rgba(245,54,92,0.07)"}
+            className="sb-footer-btn sb-footer-btn--logout"
           >
             <i className="fas fa-power-off" />
           </button>
@@ -205,7 +193,12 @@ const SidebarNew = ({ logo, user, token, isCollapsed, toggleSidebar, mobileOpen,
 
 SidebarNew.defaultProps = { routes: [{}] };
 SidebarNew.propTypes = {
-  logo: PropTypes.shape({ innerLink: PropTypes.string, imgSrc: PropTypes.string.isRequired, imgAlt: PropTypes.string.isRequired }),
+  logo: PropTypes.shape({
+    innerLink: PropTypes.string,
+    imgSrc: PropTypes.string.isRequired,
+    imgCollapsedSrc: PropTypes.string,
+    imgAlt: PropTypes.string.isRequired,
+  }),
   user: PropTypes.object,
   token: PropTypes.string,
   isCollapsed: PropTypes.bool,

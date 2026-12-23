@@ -43,6 +43,8 @@ export const useOrder = () => {
   const toggleScannerModal = useOrderStore((state) => state.toggleScannerModal);
   const isInvoicePreviewOpen = useOrderStore((state) => state.isInvoicePreviewOpen);
   const toggleInvoicePreviewModal = useOrderStore((state) => state.toggleInvoicePreviewModal);
+  const sendingWaKeys = useOrderStore((state) => state.sendingWaKeys);
+  const setWaSending = useOrderStore((state) => state.setWaSending);
 
   const authToken = localStorage.getItem("token");
   const headers = useMemo(() => ({ Authorization: `Bearer ${authToken}` }), [authToken]);
@@ -59,12 +61,19 @@ export const useOrder = () => {
   }, [queryClient]);
 
   const updateStatus = useCallback(async (kode_pesan, status) => {
+    const labelMap = {
+      cuci: 'Cuci',
+      setrika: 'Setrika',
+      selesai: 'Selesai',
+      diambil: 'Diambil',
+      batal: 'Batal',
+    };
     try {
       await axios.patch(`api/pesanan/update-pesanan/${kode_pesan}`, { status }, { headers });
       refreshData();
-      toast.success(`Status updated to ${status}`);
+      toast.success(`Status pesanan diubah menjadi ${labelMap[status] || status}`);
     } catch (err) {
-      toast.error('Failed to update status');
+      toast.error(err?.response?.data?.error || 'Gagal mengubah status pesanan');
     }
   }, [headers, refreshData]);
 
@@ -170,6 +179,9 @@ export const useOrder = () => {
   }, [printStrukCustomer]);
 
   const sendInvoice = useCallback(async (kode_pesan) => {
+    const key = `${kode_pesan}:invoice`;
+    if (useOrderStore.getState().sendingWaKeys[key]) return;
+    setWaSending(key, true);
     const id = toast.loading("Sedang Mengirim Invoice...");
     try {
       const res = await axios.post(`api/notification/send-invoice`, { kode_pesan }, { headers });
@@ -178,10 +190,15 @@ export const useOrder = () => {
     } catch (err) {
       toast.update(id, { render: "Invoice Gagal Dikirim 🥹", type: "error", isLoading: false, autoClose: 5000 });
       refreshData();
+    } finally {
+      setWaSending(key, false);
     }
-  }, [headers, refreshData]);
+  }, [headers, refreshData, setWaSending]);
 
   const sendNotification = useCallback(async (kode_pesan) => {
+    const key = `${kode_pesan}:notif`;
+    if (useOrderStore.getState().sendingWaKeys[key]) return;
+    setWaSending(key, true);
     const id = toast.loading("Sedang Mengirim Notif...");
     try {
       const res = await axios.post(`api/notification/send-notif`, { kode_pesan }, { headers });
@@ -190,8 +207,10 @@ export const useOrder = () => {
     } catch (err) {
       toast.update(id, { render: "Notif Gagal Dikirim 🥹", type: "error", isLoading: false, autoClose: 5000 });
       refreshData();
+    } finally {
+      setWaSending(key, false);
     }
-  }, [headers, refreshData]);
+  }, [headers, refreshData, setWaSending]);
 
   return useMemo(() => ({
     pesanan,
@@ -208,6 +227,7 @@ export const useOrder = () => {
     toggleScannerModal,
     isInvoicePreviewOpen,
     toggleInvoicePreviewModal,
+    sendingWaKeys,
     updateStatus,
     pickupByBarcode,
     printName,
@@ -220,7 +240,7 @@ export const useOrder = () => {
   }), [
     pesanan, isLoading, isFetching, filters, setFilters, viewMode, setViewMode,
     selectedOrder, isDetailModalOpen, toggleDetailModal, isScannerModalOpen, toggleScannerModal,
-    isInvoicePreviewOpen, toggleInvoicePreviewModal, updateStatus,
+    isInvoicePreviewOpen, toggleInvoicePreviewModal, sendingWaKeys, updateStatus,
     pickupByBarcode, printName, printStrukFinal, printStrukCustomer, printInvoice,
     sendInvoice, sendNotification, refreshData
   ]);

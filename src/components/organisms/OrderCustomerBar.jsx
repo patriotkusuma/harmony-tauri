@@ -1,11 +1,10 @@
 /* ================================================================
-   Kasir — OrderCustomerBar (Redesign Ergonomis)
+   Kasir — OrderCustomerBar (Ramping, Jelas, Ramah Mata)
    ----------------------------------------------------------------
-   Peningkatan:
-   - Bar pelanggan lebih kontras dan mudah dikenali statusnya
-   - Tampilan peringatan hutang lebih jelas dan menonjol
-   - Badge status keanggotaan/riwayat insight terintegrasi rapi
-   - Tombol Ganti Pelanggan & Detail Riwayat yang lebih tactile
+   - Tombol Ganti & Riwayat sejajar di kanan atas agar menghemat ruang
+     vertikal untuk daftar cucian (±50px lebih lega)
+   - Nama pelanggan tetap besar & terbaca utuh tanpa dipotong sempit
+   - Banner tunggakan tetap menonjol jelas jika ada hutang
    ================================================================ */
 import React, { useEffect, useState } from 'react';
 import InitialsAvatar from 'components/atoms/customer/InitialsAvatar';
@@ -46,48 +45,39 @@ const OrderCustomerBar = ({ nama, telpon, customerInsights, isExistingCustomer =
           type="button"
           className="kasir-cust kasir-cust--empty"
           onClick={onChoose}
-          aria-label="Pilih pelanggan, tekan F2"
+          aria-label="Langkah 1: Pilih pelanggan, tekan F2"
         >
-          <span className="kasir-cust__empty-icon">
-            <i className="fas fa-user-plus" />
-          </span>
+          <span className="kasir-cust__step" aria-hidden="true">1</span>
 
           <span className="kasir-cust__empty-copy">
             <span className="kasir-cust__empty-title">Pilih Pelanggan</span>
-            <span className="kasir-cust__empty-sub">Cari pelanggan atau tambah baru</span>
+            <span className="kasir-cust__empty-sub">Klik untuk cari atau tambah baru</span>
           </span>
 
           <kbd className="kasir-cust__key">F2</kbd>
         </button>
       ) : (
-        <section className={`kasir-cust kasir-cust--selected ${debt > 0 ? 'has-debt' : ''}`}>
+        <section
+          className={`kasir-cust kasir-cust--selected ${debt > 0 ? 'has-debt' : ''}`}
+          aria-label="Data pelanggan terpilih"
+        >
           <div className="kasir-cust__top">
             <div className="kasir-cust__avatar-wrap">
               <InitialsAvatar name={nama} size={42} />
-              <span className="kasir-cust__status-badge" style={{ background: statusColor }} />
+              <span className="kasir-cust__status-badge" style={{ background: statusColor }} aria-hidden="true" />
             </div>
 
             <div className="kasir-cust__info">
-              <div className="kasir-cust__name-row">
-                <span className="kasir-cust__name" title={nama}>{nama}</span>
+              <div className="kasir-cust__name" title={nama}>{nama}</div>
+              <div className="kasir-cust__meta">
                 {telpon && (
                   <span className="kasir-cust__phone">
-                    <i className="fab fa-whatsapp" /> {telpon}
+                    <i className="fab fa-whatsapp" aria-hidden="true" />
+                    <span>{telpon}</span>
                   </span>
                 )}
               </div>
-
-              <CustomerInsightLine insights={insights} />
-
-              {debt > 0 && (
-                <div className="kasir-cust__debt-pill">
-                  <i className="fas fa-exclamation-circle" />
-                  <span>Tunggakan: <strong>{formatRupiah(debt)}</strong></span>
-                  {insights.unpaid_orders > 0 && (
-                    <span className="kasir-cust__debt-count">({insights.unpaid_orders} nota)</span>
-                  )}
-                </div>
-              )}
+              <CustomerInsightLine insights={insights} size="xs" />
             </div>
 
             <div className="kasir-cust__tools">
@@ -97,7 +87,7 @@ const OrderCustomerBar = ({ nama, telpon, customerInsights, isExistingCustomer =
                 onClick={onChoose}
                 title="Ganti pelanggan (F2)"
               >
-                <i className="fas fa-user-edit" />
+                <i className="fas fa-user-edit" aria-hidden="true" />
                 <span>Ganti</span>
               </button>
 
@@ -107,14 +97,24 @@ const OrderCustomerBar = ({ nama, telpon, customerInsights, isExistingCustomer =
                   className={`kasir-cust__tool kasir-cust__tool--ghost ${expanded ? 'is-open' : ''}`}
                   onClick={() => setExpanded((prev) => !prev)}
                   aria-expanded={expanded}
-                  title="Lihat riwayat & statistik pelanggan"
+                  title="Lihat riwayat pelanggan"
                 >
-                  <i className="fas fa-chart-line" />
-                  <span>{expanded ? 'Tutup' : 'Insight'}</span>
+                  <i className="fas fa-history" aria-hidden="true" />
+                  <span>{expanded ? 'Tutup' : 'Riwayat'}</span>
                 </button>
               )}
             </div>
           </div>
+
+          {debt > 0 && (
+            <div className="kasir-cust__debt-banner" role="alert">
+              <i className="fas fa-exclamation-triangle" aria-hidden="true" />
+              <span>
+                Tunggakan <strong>{formatRupiah(debt)}</strong>
+                {insights.unpaid_orders > 0 ? ` (${insights.unpaid_orders} nota belum lunas)` : ''}
+              </span>
+            </div>
+          )}
 
           {expanded && insights && (
             <div className="kasir-cust__history">
@@ -129,91 +129,96 @@ const OrderCustomerBar = ({ nama, telpon, customerInsights, isExistingCustomer =
           position: relative;
           z-index: 20;
           flex-shrink: 0;
-          padding: 12px 14px;
+          padding: 9px 13px;
           background: #ffffff;
-          border-bottom: 1px solid #eef1f6;
-          transition: background .15s ease;
+          border-bottom: 1.5px solid #cbd5e1;
         }
         .kasir-cust--empty {
           display: flex;
           align-items: center;
           gap: 12px;
           width: 100%;
+          min-height: 68px;
           padding: 12px 14px;
           border: 0;
-          border-bottom: 1px solid #eef1f6;
-          background: linear-gradient(135deg, #f8faff 0%, #f0f4ff 100%);
+          border-bottom: 2px solid #93c5fd;
+          background: #eff6ff;
           text-align: left;
           cursor: pointer;
+          transition: background .15s ease;
         }
-        .kasir-cust--empty:hover {
-          background: linear-gradient(135deg, #edf2fe 0%, #e8eeff 100%);
-        }
-        .kasir-cust__empty-icon {
-          width: 40px;
-          height: 40px;
+        .kasir-cust--empty:hover { background: #dbeafe; }
+        .kasir-cust__step {
+          width: 34px;
+          height: 34px;
           flex-shrink: 0;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
-          border-radius: 12px;
-          background: #ffffff;
-          color: #5e72e4;
+          border-radius: 50%;
+          background: #1d4ed8;
+          color: #ffffff;
           font-size: 0.95rem;
-          border: 1px solid #dce4fb;
-          box-shadow: 0 4px 10px rgba(94, 114, 228, 0.12);
+          font-weight: 800;
         }
         .kasir-cust__empty-copy {
           flex: 1;
           min-width: 0;
           display: flex;
           flex-direction: column;
-          gap: 2px;
+          gap: 1px;
         }
         .kasir-cust__empty-title {
-          font-size: 0.88rem;
+          font-size: 1rem;
           font-weight: 800;
-          color: #1e293b;
-          line-height: 1.2;
+          color: #0f172a;
+          line-height: 1.25;
         }
         .kasir-cust__empty-sub {
-          font-size: 0.7rem;
+          font-size: 0.8125rem;
           font-weight: 600;
-          color: #64748b;
+          color: #1e40af;
+          line-height: 1.3;
         }
         .kasir-cust__key {
           margin-left: auto;
           flex-shrink: 0;
-          padding: 3px 8px;
+          padding: 3px 9px;
           border-radius: 6px;
-          border: 1px solid #cbd5e1;
+          border: 1.5px solid #93c5fd;
           background: #ffffff;
-          color: #64748b;
-          font-size: 0.64rem;
+          color: #1e3a8a;
+          font-size: 0.75rem;
           font-weight: 800;
           font-family: inherit;
         }
 
-        /* Selected State */
+        /* State terpilih */
+        .kasir-cust--selected {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
         .kasir-cust--selected.has-debt {
-          background: #fff8f8;
-          border-left: 3px solid #f5365c;
+          background: #fffafa;
+          box-shadow: inset 4px 0 0 #dc2626;
         }
         .kasir-cust__top {
           display: flex;
           align-items: flex-start;
-          gap: 12px;
+          gap: 11px;
         }
         .kasir-cust__avatar-wrap {
           position: relative;
           flex-shrink: 0;
+          margin-top: 2px;
         }
         .kasir-cust__status-badge {
           position: absolute;
           bottom: -1px;
           right: -1px;
-          width: 10px;
-          height: 10px;
+          width: 11px;
+          height: 11px;
           border-radius: 50%;
           border: 2px solid #ffffff;
         }
@@ -224,88 +229,88 @@ const OrderCustomerBar = ({ nama, telpon, customerInsights, isExistingCustomer =
           flex-direction: column;
           gap: 2px;
         }
-        .kasir-cust__name-row {
+        .kasir-cust__name {
+          font-size: 1.0625rem;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.25;
+          word-break: break-word;
+        }
+        .kasir-cust__meta {
           display: flex;
           align-items: center;
           gap: 8px;
           flex-wrap: wrap;
         }
-        .kasir-cust__name {
-          font-size: 0.95rem;
-          font-weight: 800;
-          color: #1e293b;
-          line-height: 1.2;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          max-width: 160px;
-        }
         .kasir-cust__phone {
-          font-size: 0.68rem;
-          font-weight: 700;
-          color: #64748b;
-          white-space: nowrap;
-        }
-        .kasir-cust__phone i { color: #22c55e; }
-
-        /* Debt pill */
-        .kasir-cust__debt-pill {
           display: inline-flex;
           align-items: center;
-          gap: 4px;
-          margin-top: 4px;
-          padding: 2px 8px;
-          border-radius: 6px;
-          background: #fee2e2;
-          border: 1px solid #fecaca;
-          color: #dc2626;
-          font-size: 0.68rem;
+          gap: 5px;
+          font-size: 0.8125rem;
           font-weight: 700;
-          width: fit-content;
+          color: #334155;
+          font-variant-numeric: tabular-nums;
         }
-        .kasir-cust__debt-count {
-          color: #991b1b;
-          font-weight: 600;
-        }
+        .kasir-cust__phone i { color: #15803d; font-size: 0.875rem; }
 
-        /* Tools */
+        /* Tombol aksi sejajar kanan agar hemat ruang vertikal */
         .kasir-cust__tools {
           display: flex;
           flex-direction: column;
-          align-items: flex-end;
-          gap: 4px;
+          align-items: stretch;
+          gap: 5px;
           flex-shrink: 0;
         }
         .kasir-cust__tool {
           display: inline-flex;
           align-items: center;
-          gap: 4px;
-          height: 26px;
-          padding: 0 8px;
-          border: 1px solid #cbd5e1;
-          border-radius: 6px;
+          justify-content: center;
+          gap: 5px;
+          min-height: 32px;
+          padding: 0 10px;
+          border: 1.5px solid #94a3b8;
+          border-radius: 8px;
           background: #ffffff;
-          color: #475569;
-          font-size: 0.65rem;
-          font-weight: 700;
+          color: #0f172a;
+          font-size: 0.75rem;
+          font-weight: 800;
+          white-space: nowrap;
           cursor: pointer;
-          transition: all .15s ease;
+          transition: background .15s ease, border-color .15s ease, color .15s ease;
         }
         .kasir-cust__tool:hover {
-          border-color: #5e72e4;
-          color: #5e72e4;
-          background: #f8faff;
+          border-color: #1d4ed8;
+          color: #1d4ed8;
+          background: #eff6ff;
         }
         .kasir-cust__tool--ghost {
-          color: #64748b;
+          background: #f8fafc;
+          color: #334155;
         }
         .kasir-cust__tool--ghost.is-open {
-          background: #e0e7ff;
-          border-color: #6366f1;
-          color: #4338ca;
+          background: #1d4ed8;
+          border-color: #1d4ed8;
+          color: #ffffff;
         }
 
-        /* History drawer popup */
+        /* Banner tunggakan jelas & ringkas */
+        .kasir-cust__debt-banner {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 7px 10px;
+          border-radius: 9px;
+          background: #fee2e2;
+          border: 1.5px solid #f87171;
+          color: #7f1d1d;
+          font-size: 0.8125rem;
+          font-weight: 700;
+          line-height: 1.3;
+        }
+        .kasir-cust__debt-banner i { color: #b91c1c; flex-shrink: 0; }
+        .kasir-cust__debt-banner strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+        /* Panel riwayat pelanggan */
         .kasir-cust__history {
           position: absolute;
           top: calc(100% - 2px);
@@ -313,71 +318,65 @@ const OrderCustomerBar = ({ nama, telpon, customerInsights, isExistingCustomer =
           right: 10px;
           z-index: 40;
           padding: 10px;
-          border: 1px solid #e2e8f0;
+          border: 1.5px solid #94a3b8;
           border-radius: 14px;
           background: #ffffff;
-          box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25), 0 4px 12px rgba(15, 23, 42, 0.06);
-          max-height: min(52vh, 360px);
+          box-shadow: 0 20px 44px -16px rgba(15, 23, 42, 0.35);
+          max-height: min(55vh, 400px);
           overflow-y: auto;
         }
 
         /* ── Dark Mode ───────────────────────────────────────── */
         body.dark-mode .kasir-cust {
-          background: #161b22;
-          border-bottom-color: rgba(255, 255, 255, 0.08);
+          background: #131b2c;
+          border-bottom-color: #334155;
         }
         body.dark-mode .kasir-cust--empty {
-          background: linear-gradient(135deg, #1e293b 0%, #151b26 100%);
-          border-bottom-color: rgba(255, 255, 255, 0.08);
+          background: #172554;
+          border-bottom-color: #3b82f6;
         }
-        body.dark-mode .kasir-cust--empty:hover {
-          background: linear-gradient(135deg, #243247 0%, #1a2233 100%);
-        }
-        body.dark-mode .kasir-cust__empty-icon {
-          background: #0f172a;
-          border-color: rgba(255, 255, 255, 0.12);
-          color: #60a5fa;
-        }
-        body.dark-mode .kasir-cust__empty-title { color: #f1f5f9; }
-        body.dark-mode .kasir-cust__empty-sub { color: #94a3b8; }
+        body.dark-mode .kasir-cust--empty:hover { background: #1e3a8a; }
+        body.dark-mode .kasir-cust__step { background: #2563eb; }
+        body.dark-mode .kasir-cust__empty-title { color: #f8fafc; }
+        body.dark-mode .kasir-cust__empty-sub { color: #bfdbfe; }
         body.dark-mode .kasir-cust__key {
           background: #0f172a;
-          border-color: rgba(255, 255, 255, 0.12);
-          color: #94a3b8;
+          border-color: #60a5fa;
+          color: #e0f2fe;
         }
         body.dark-mode .kasir-cust--selected.has-debt {
-          background: rgba(239, 68, 68, 0.06);
-          border-left-color: #ef4444;
+          background: rgba(127, 29, 29, 0.2);
+          box-shadow: inset 4px 0 0 #ef4444;
         }
-        body.dark-mode .kasir-cust__status-badge {
-          border-color: #161b22;
-        }
-        body.dark-mode .kasir-cust__name { color: #f1f5f9; }
-        body.dark-mode .kasir-cust__phone { color: #94a3b8; }
-        body.dark-mode .kasir-cust__debt-pill {
-          background: rgba(239, 68, 68, 0.18);
-          border-color: rgba(239, 68, 68, 0.35);
-          color: #fca5a5;
-        }
-        body.dark-mode .kasir-cust__debt-count { color: #fecaca; }
+        body.dark-mode .kasir-cust__status-badge { border-color: #131b2c; }
+        body.dark-mode .kasir-cust__name { color: #f8fafc; }
+        body.dark-mode .kasir-cust__phone { color: #e2e8f0; }
+        body.dark-mode .kasir-cust__phone i { color: #4ade80; }
         body.dark-mode .kasir-cust__tool {
-          background: #0f172a;
-          border-color: rgba(255, 255, 255, 0.12);
-          color: #94a3b8;
+          background: #1e293b;
+          border-color: #475569;
+          color: #f1f5f9;
         }
         body.dark-mode .kasir-cust__tool:hover {
+          background: #26354d;
           border-color: #60a5fa;
-          color: #60a5fa;
+          color: #ffffff;
         }
         body.dark-mode .kasir-cust__tool--ghost.is-open {
-          background: rgba(99, 102, 241, 0.25);
-          border-color: #818cf8;
-          color: #c7d2fe;
+          background: #2563eb;
+          border-color: #2563eb;
+          color: #ffffff;
         }
+        body.dark-mode .kasir-cust__debt-banner {
+          background: rgba(185, 28, 28, 0.28);
+          border-color: #ef4444;
+          color: #fee2e2;
+        }
+        body.dark-mode .kasir-cust__debt-banner i { color: #fca5a5; }
         body.dark-mode .kasir-cust__history {
           background: #1e293b;
-          border-color: rgba(255, 255, 255, 0.1);
-          box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+          border-color: #475569;
+          box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.75);
         }
       `}</style>
     </>
